@@ -24,6 +24,15 @@ export interface ModelPerformance {
   profitFactor: number;
   accuracy: number;
   lastUpdate: number;
+  monthlyNet?: number;  // صافي الشهر الحالي
+  monthlyTrades?: number; // صفقات الشهر الحالي
+}
+
+interface MonthlyStats {
+  month: string;
+  net: number;
+  trades: number;
+  winRate: number;
 }
 
 const STORAGE_KEY = 'online_learning_buffer';
@@ -33,6 +42,7 @@ export class OnlineLearner {
   private maxBufferSize = 5000;
   private minUpdateSize = 100;
   private model: any; // سيتم تعيينه عند التهيئة
+  private monthlyStats: MonthlyStats[] = []; // إحصائياتMonthly
   
   constructor(model?: any) {
     this.model = model;
@@ -45,6 +55,30 @@ export class OnlineLearner {
     if (this.buffer.length > this.maxBufferSize) {
       this.buffer = this.buffer.slice(-this.maxBufferSize);
     }
+    
+    // تتبع الإحصائيات الشهرية
+    const monthKey = new Date(outcome.timestamp).toLocaleString('en-US', { month: 'short', year: 'numeric' });
+    const existing = this.monthlyStats.find(m => m.month === monthKey);
+    if (existing) {
+      existing.trades++;
+      existing.net += outcome.profit;
+      if (outcome.profit > 0) existing.wins++;
+      existing.winRate = existing.wins / existing.trades * 100;
+      existing.net = Math.round(existing.net * 100) / 100;
+    } else {
+      this.monthlyStats.push({
+        month: monthKey,
+        net: outcome.profit,
+        trades: 1,
+        winRate: outcome.profit > 0 ? 100 : 0,
+      });
+    }
+    
+    // Keep only last 12 months
+    if (this.monthlyStats.length > 12) {
+      this.monthlyStats = this.monthlyStats.slice(-12);
+    }
+    
     this.saveToStorage();
   }
   
@@ -124,5 +158,41 @@ export class OnlineLearner {
   /** الحصول على إحصائيات الأداء الحالية */
   getPerformance(): ModelPerformance {
     return this.calculatePerformance(this.buffer);
+  }
+  
+  /** الحصول على إحصائيات الشهر الحالي وتوصيات التعافي */
+  getMonthlyStats(): { stats: MonthlyStats[]; recommendations: string[] } {
+    const recs: string[] = [];
+    
+    // تصفية الأشهر الخاسرة (صافي سلبي لأكثر من شهر واحد)
+    const losingMonths = this.monthlyStats.filter(m => m.net < 0);
+    const winningMonths = this.monthlyStats.filter(m => m.net >= 0);
+    
+    if (losingMonths.length >= 2) {
+      recs.push('⚠️ أشهر خاسرة متتالية: خفض المخاطرة 50% حتى يتحسن النمط');
+    }
+    
+    if (losingMonths.length >= 3) {
+      recs.push('⚠️ 3 أشهر خاسرة: تحليل استراتيجيات الأداء الضعيف وتعطيل الأقل ربحية');
+    }
+    
+    if (winningMonths.length > 0 && losingMonths.length > 0) {
+      const winPct = winningMonths.reduce((s, m) => s + m.winRate, 0) / winningMonths.length;
+      const lossPct = losingMonths.reduce((s, m) => s + m.winRate, 0) / losingMonths.length;
+      if (winPct > lossPct + 15) {
+        recs.push('✓ الأداء الحالي أفضل من الأشهر السابقة - حافظ على الإعدادات الحالية');
+      }
+    }
+    
+    // تحقق من تباين أحجام الصفقات
+    const recentTrades = this.buffer.slice(-100);
+    if (recentTrades.length >= 30) {
+      const recentNet = recentTrades.reduce((s, t) => s + t.profit, 0);
+      if (recentNet < 0 && losingMonths.length > 0) {
+        recs.push('⚠️ انخفاض الربحية الحالي - النظر في إيقاف الاستراتيجيات الخاسرة');
+      }
+    }
+    
+    return { stats: this.monthlyStats, recommendations: recs };
   }
 }

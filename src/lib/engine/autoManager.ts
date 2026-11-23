@@ -21,6 +21,21 @@ const SESSION_KILL_NET = -8;      // خسارة دولار تبرر قتل جل�
 const PF_DISABLE = 1.0;           // عتبة PF للتعطيل
 const PF_REENABLE = 1.15;         // عتبة إعادة التفعيل (PF أعلى لثقة أكبر)
 
+// ========== نظام النقاط لتقييم الاستراتيجيات (تحسين الربحية) ==========
+// النقاط تُوزع على 4 محاور رئيسية:
+const SCORING = {
+  // 1) الربحية (40 نقطة) — الأهم
+  pfPoints: { max: 40, threshold: 1.0 },      // PF=1.0 → 20 نقطة, PF=1.3 → 40 نقطة
+  // 2) نسبة النجاح (30 نقطة)
+  wrPoints: { max: 30, threshold: 45 },       // WR=45% → 15 نقطة, WR=55% → 30 نقطة
+  // 3) الحداثة/الاستمرارية (20 نقطة) — آخر 7 أيام
+  recencyPoints: { max: 20, days: 7 },
+  // 4) حجم العينة (10 نقاط) — ثقة إحصائية
+  samplePoints: { max: 10, minTrades: 50 },
+};
+// عتبة التفعيل المفضي: 60/100 — ما دونها يُؤجل الاستراتيجية
+const MIN_SCORE_ENABLE = 60;
+
 export interface StrategyMetrics {
   strategy: string; trades: number; wins: number; winRate: number;
   pf: number; net: number; expectancy: number;
@@ -70,6 +85,62 @@ export function metricsOf(trades: TradeLite[], strategy?: string): StrategyMetri
 const fmt = (n: number) => Math.round(n * 100) / 100;
 
 /**
+ * نظام النقاط: تقييم استراتيجية على 4 محاور (0-100)
+ * 1) الربحية PF (40 نقطة) — الأهم
+ * 2) نسبة النجاح WR (30 نقطة)
+ * 3) الحداثة — آخر 7 أيام (20 نقطة)
+ * 4) حجم العينة — ثقة إحصائية (10 نقاط)
+ */
+export function scoreStrategy(m: StrategyMetrics, recentWinRate?: number): number {
+  let score = 0;
+
+  // 1) الربحية — PF (0-40 نقطة)
+  // PF=1.0 → 20 نقطة, PF=1.3 → 40 نقطة, PF<0.8 → 0
+  const pf = m.pf;
+  if (pf >= 1.3) score += SCORING.pfPoints.max;
+  else if (pf >= SCORING.pfPoints.threshold) {
+    const t = (pf - SCORING.pfPoints.threshold) / (1.3 - SCORING.pfPoints.threshold);
+    score += 20 + t * 20;
+  } else if (pf >= 0.8) {
+    const t = (pf - 0.8) / 0.2;
+    score += t * 20;
+  }
+
+  // 2) نسبة النجاح — WR (0-30 نقطة)
+  // WR=45% → 15 نقطة, WR=55% → 30 نقطة
+  const wr = m.winRate;
+  if (wr >= 55) score += SCORING.wrPoints.max;
+  else if (wr >= SCORING.wrPoints.threshold) {
+    const t = (wr - SCORING.wrPoints.threshold) / (55 - SCORING.wrPoints.threshold);
+    score += 15 + t * 15;
+  } else {
+    score += (wr / SCORING.wrPoints.threshold) * 15;
+  }
+
+  // 3) الحداثة — آخر 7 أيام (0-20 نقطة)
+  // إذا كانت نسبة النجاح الأخيرة > 45% → 20 نقطة
+  // إذا < 35% → 0 نقاط
+  if (recentWinRate !== undefined) {
+    if (recentWinRate >= 45) score += SCORING.recencyPoints.max;
+    else if (recentWinRate >= 35) {
+      const t = (recentWinRate - 35) / (45 - 35);
+      score += t * SCORING.recencyPoints.max;
+    }
+  }
+
+  // 4) حجم العينة — ثقة إحصائية (0-10 نقاط)
+  // 50 صفقة → 10 نقاط, 30 صفقة → 5 نقاط
+  const trades = m.trades;
+  if (trades >= SCORING.samplePoints.minTrades) score += SCORING.samplePoints.max;
+  else if (trades >= MIN_TRADES_STRATEGY) {
+    const t = (trades - MIN_TRADES_STRATEGY) / (SCORING.samplePoints.minTrades - MIN_TRADES_STRATEGY);
+    score += t * 5;
+  }
+
+  return Math.round(score);
+}
+
+/**
  * حساب القرارات من صفقات باك تيست كامل — دالة نقية (لا مساس بقاعدة البيانات).
  * currentDisabled: خريطة حالة التفعيل الحالية (لكشف من يعاد تفعيله).
  */
@@ -113,7 +184,9 @@ export function computeAutoDecisions(
       continue;
     }
     // قرار تعطيل استراتيجية خاسرة بثبات — بعينة الحكم الكاملة فقط (القاعدة 29: 30 صفقة)
-    if (m.trades >= minSample && m.pf < PF_DISABLE && m.net < 0) {
+    // تقييم النقاط لتحديد ما إذا كانت الاستراتيجية تستحق البقاء مفعلة
+    const score = scoreStrategy(m);
+    if (score < MIN_SCORE_ENABLE) {
       // القاعدة 2 (بوابة السبريد): إذا كان الهامش المتحقق لكل صفقة دون تكلفة السبريد × معامل الأمان
       // فالاستراتيجية لا تبرر تفعيلها أصلاً — يُوثق ذلك في سبب التعطيل
       const spreadTag = m.expectancy < spreadCost * spreadFactor
@@ -135,12 +208,13 @@ export function computeAutoDecisions(
         metrics: { trades: m.trades, winRate: Math.round(m.winRate), pf: fmt(m.pf), net: fmt(m.net), expectancy: fmt(m.expectancy) },
       });
     }
-    // قرار إعادة تفعيل رابحة سبق تعطيلها
-    if (disabledNow.has(st) && m.pf >= PF_REENABLE && m.net > 0) {
+    // قرار إعادة تفعيل رابحة سبق تعطيلها — باستخدام نظام النقاط
+    const reenableScore = scoreStrategy(m);
+    if (disabledNow.has(st) && reenableScore >= MIN_SCORE_ENABLE) {
       decisions.push({
         kind: 'enable-strategy', strategy: st,
-        reason: `تحسنت وتتجاوز عتبة إعادة التفعيل: PF ${fmt(m.pf)} وصافي ${fmt(m.net)}$ على ${m.trades} صفقة — إعادة تفعيل آلية`,
-        metrics: { trades: m.trades, pf: fmt(m.pf), net: fmt(m.net) },
+        reason: `تحسنت وتتجاوز عتبة إعادة التفعيل: نقاط ${reenableScore}/100 (PF ${fmt(m.pf)}، نجاح ${fmt(m.winRate)}%، صافي ${fmt(m.net)}$) — إعادة تفعيل آلية`,
+        metrics: { trades: m.trades, pf: fmt(m.pf), net: fmt(m.net), score: reenableScore },
       });
     }
     enable[st] = true;
