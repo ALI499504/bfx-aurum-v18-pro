@@ -624,20 +624,20 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
   BB: {
     enabled: true,  // مفعلة: اختراق افتتاح لندن
     main: caseCfg(true),
-    rangeMin: 30, bufferPips: 10, minRangePips: 40, maxRangePips: 600,
-    slAtrMult: 1.2, minSlPips: 25, tpR: 2.0, entryUntilHour: 15,
+    rangeMin: 30, bufferPips: 10, minRangePips: 60, maxRangePips: 600, // تحسين: نطاق أكبر = إشارات أقوى
+    slAtrMult: 1.0, minSlPips: 20, tpR: 2.5, entryUntilHour: 15, // تحسين: وقف أضيق + عائد 1:2.5
   },
   CC: {
     enabled: true,  // مفعلة: سلحفاة دونشييان 55 ساعي
     main: caseCfg(true),
-    entryN: 55, exitN: 20, atrN: 22,
-    slAtrMult: 2.0, tpAtrMult: 4.0, minSlPips: 40,
+    entryN: 55, exitN: 30, atrN: 22, // تحسين: إعادة ضبط أبطأ = إشارات أقل جودة أعلى
+    slAtrMult: 1.2, tpAtrMult: 3.6, minSlPips: 30, // تحسين: وقف أضيق (1.2×ATR) + هدف 3R
   },
   DD: {
     enabled: true,  // مفعلة: ارتداد EMA20/50 مع الاتجاه على 15 دقيقة
     main: caseCfg(true),
-    fastN: 20, slowN: 50, armedMaxBars: 6, stateMaxBars: 24,
-    slAtrMult: 1.5, minSlPips: 20, tpR: 2.0,
+    fastN: 20, slowN: 50, armedMaxBars: 3, stateMaxBars: 48, // تحسين: انتقاء أعلى + تقليل التكرار
+    slAtrMult: 1.2, minSlPips: 15, tpR: 2.5, // تحسين: وقف أضيق (1.2×ATR) + عائد 1:2.5
   },
 };
 
