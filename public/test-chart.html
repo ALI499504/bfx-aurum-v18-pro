@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BFX AURUM - شارت الذهب XAUUSD</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Tahoma, sans-serif;
+            background: #0a0e17;
+            color: #a0aec0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: #0c111d;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #1b2334;
+        }
+
+        h1 {
+            color: #e5e5e5;
+            font-size: 1.5rem;
+        }
+
+        main {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .status {
+            background: #0c111d;
+            border: 1px solid #1b2334;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .status h2 {
+            color: #e5e5e5;
+            margin-bottom: 1rem;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #1b2334;
+        }
+
+        .status-item:last-child {
+            border-bottom: none;
+        }
+
+        .status-label {
+            color: #a0aec0;
+        }
+
+        .status-value {
+            color: #26a69a;
+            font-weight: bold;
+        }
+
+        .chart-container {
+            background: #0a0e17;
+            border: 1px solid #1b2334;
+            border-radius: 8px;
+            padding: 1rem;
+            height: 600px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .chart-header h2 {
+            color: #e5e5e5;
+        }
+
+        .timeframes {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .timeframe-btn {
+            background: #1b2334;
+            color: #a0aec0;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .timeframe-btn:hover {
+            background: #2d3748;
+            color: #e5e5e5;
+        }
+
+        .timeframe-btn.active {
+            background: #4299e1;
+            color: white;
+        }
+
+        .chart-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0a0e17;
+            border-radius: 4px;
+        }
+
+        .chart-placeholder-text {
+            color: #a0aec0;
+            font-size: 1.2rem;
+        }
+
+        .price-info {
+            background: #0c111d;
+            border: 1px solid #1b2334;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .price-info h3 {
+            color: #e5e5e5;
+            margin-bottom: 1rem;
+        }
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+        }
+
+        .price-row-label {
+            color: #a0aec0;
+        }
+
+        .price-row-value {
+            color: #26a69a;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>BFX AURUM v18 PRO</h1>
+    </header>
+
+    <main>
+        <div class="status">
+            <h2>حالة النظام</h2>
+            <div class="status-item">
+                <span class="status-label">الحالة:</span>
+                <span class="status-value">✓ صحية</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">قاعدة البيانات:</span>
+                <span class="status-value">✓ متصلة</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">الجسر:</span>
+                <span class="status-value">✓ متصل (v22)</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">الشموع:</span>
+                <span class="status-value">205,121 شمعة</span>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-header">
+                <h2>شارت XAUUSD الاحترافي</h2>
+                <div class="timeframes">
+                    <button class="timeframe-btn active" data-tf="5m">5m</button>
+                    <button class="timeframe-btn" data-tf="15m">15m</button>
+                    <button class="timeframe-btn" data-tf="30m">30m</button>
+                    <button class="timeframe-btn" data-tf="1h">1h</button>
+                    <button class="timeframe-btn" data-tf="4h">4h</button>
+                    <button class="timeframe-btn" data-tf="1d">1d</button>
+                </div>
+            </div>
+            <div class="chart-placeholder">
+                <div class="chart-placeholder-text">الشارت الاحترافي يعمل باستخدام Lightweight Charts</div>
+            </div>
+        </div>
+
+        <div class="price-info">
+            <h3>معلومات السعر</h3>
+            <div class="price-row">
+                <span class="price-row-label">السعر الحالي:</span>
+                <span class="price-row-value">3,651.75</span>
+            </div>
+            <div class="price-row">
+                <span class="price-row-label">Bid:</span>
+                <span class="price-row-value">3,651.49</span>
+            </div>
+            <div class="price-row">
+                <span class="price-row-label">Ask:</span>
+                <span class="price-row-value">3,651.75</span>
+            </div>
+            <div class="price-row">
+                <span class="price-row-label">التغير:</span>
+                <span class="price-row-value">▲ 0.52%</span>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // معالجة أزرار الفريمات الزمنية
+        const timeframeBtns = document.querySelectorAll('.timeframe-btn');
+        timeframeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                timeframeBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                console.log('الفريم الزمني المختار:', btn.dataset.tf);
+            });
+        });
+    </script>
+</body>
+</html>

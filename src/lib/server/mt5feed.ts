@@ -6,8 +6,8 @@
 // لقطة على القرص: الشموع الحقيقية تُحفظ دورياً وتُستعاد عند إعادة
 // تشغيل الخادم — فلا يُفقد التاريخ ولا يعيد الجسر سحبه من الصفر.
 // ============================================================
-import fs from 'node:fs';
-import path from 'node:path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 export interface FeedCandle { t: number; o: number; h: number; l: number; c: number; v: number }
 
@@ -305,7 +305,7 @@ export function ingestMt5(body: {
       const map = new Map<number, FeedCandle>();
       for (const c of cur ?? []) map.set(c.t, c);
       for (const c of arr) map.set(c.t, c); // الجديد يغطي القديم
-      merged = [...map.values()].sort((a, b) => a.t - b.t);
+      merged = Array.from(map.values()).sort((a, b) => a.t - b.t);
       if (merged.length > MAX_PER_TF) merged = merged.slice(merged.length - MAX_PER_TF);
     }
     s.tfs[tf] = merged;

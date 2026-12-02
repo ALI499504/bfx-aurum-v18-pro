@@ -537,6 +537,14 @@ export class LightGBMFilter {
 
   /** هل النموذج المُدرَّب محمَّل فعلاً؟ (للتشخيص والاختبار) */
   get isTrainedModelLoaded(): boolean { return this.trainedModel !== null; }
+
+  /**
+   * تحميل نموذج JSON يدوياً (للاختبارات والتوليد).
+   * تُنشئ JsonTreeModel من التفريغ وتعيّنه كالنموذج المُدرَّب.
+   */
+  loadModelJSON(dump: LgbDump, name = 'lightgbm-json', task: 'direction' | 'volatility' = 'direction'): void {
+    this.trainedModel = new JsonTreeModel(dump, name, task);
+  }
   
   /**
    * التنبؤ. إن كان النموذج المحمَّل نموذج تقلب (volatility_filter) فلا نستخرج
@@ -572,7 +580,7 @@ export class LightGBMFilter {
       trend: trend as PredTrend,
       confidence: probs[trend === 'up' ? 0 : trend === 'down' ? 1 : 2],
       probabilities: { up: probs[0], down: probs[1], range: probs[2] },
-      model: 'xauusd-trained-v2',
+      model: this.trainedModel.name,
       agreement: 1.0,
       modelVotes: { lgbm: probs[0], xgb: probs[0], rf: probs[0] },
     };

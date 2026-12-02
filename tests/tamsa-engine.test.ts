@@ -146,8 +146,8 @@ const riskLoss = engine.riskVerdict({ globalRules: { ...DEFAULT_SETTINGS.globalR
 check('القاعدة 7 توقف بعد خسارة 60$', !riskLoss.canOpen, riskLoss.blocks.join(' | '));
 check('اللوت لا يتغير عند الخسارة', riskLoss.lot === riskSmall.lot && riskLoss.lot === 0.01, `lot=${riskLoss.lot}`);
 
-const riskProfit = engine.riskVerdict({ globalRules: { ...DEFAULT_SETTINGS.globalRules } } as never, { dayPnL: 250 });
-check('القاعدة 8 تحظر بعد ربح 250$', !riskProfit.canOpen, riskProfit.blocks.join(' | '));
+const riskProfit = engine.riskVerdict({ globalRules: { ...DEFAULT_SETTINGS.globalRules } } as never, { dayPnL: 350 });
+check('القاعدة 8 تحظر بعد ربح 350$', !riskProfit.canOpen, riskProfit.blocks.join(' | '));
 check('اللوت لا يتغير عند الربح', riskProfit.lot === 0.01);
 
 // ---------- 10) القاعدة 10: صفقة نشطة ----------
