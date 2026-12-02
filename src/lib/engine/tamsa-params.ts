@@ -487,7 +487,7 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     e1: caseCfg(true), e2: caseCfg(true), e3: caseCfg(true),
     minCandles: 3, imp1: 3, imp2: 2, proximityPct: 20,
     expansionMinPips: 200, capMaxPips: 500, firstMitigationOnly: true,
-    entryPips: 20, slPips: 35, tpPips: 200,
+    entryPips: 20, slPips: 30, tpPips: 200,
   },
   F: {
     enabled: true,
