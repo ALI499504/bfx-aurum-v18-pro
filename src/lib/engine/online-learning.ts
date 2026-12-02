@@ -32,6 +32,7 @@ interface MonthlyStats {
   month: string;
   net: number;
   trades: number;
+  wins: number; // عدد الصفقات الرابحة في الشهر — كان مستخدماً بلا تعريف فأوقف بناء الإنتاج
   winRate: number;
 }
 
@@ -70,6 +71,7 @@ export class OnlineLearner {
         month: monthKey,
         net: outcome.profit,
         trades: 1,
+        wins: outcome.profit > 0 ? 1 : 0,
         winRate: outcome.profit > 0 ? 100 : 0,
       });
     }
