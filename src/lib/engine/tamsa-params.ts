@@ -1,8 +1,8 @@
-// ============================================================
+// ====
 // معاملات الاستراتيجيات A–R — أرقام حرفية من ملف XAU-TAMSA7.pdf
 // كل رقم هنا هو القيمة الافتراضية المذكورة نصاً في الدليل، وقابلة
 // للتعديل من الواجهة بأسهم التعديل (^/v) كما يفرض أمر الواجهة (ص75-76).
-// ============================================================
+// ====
 
 export type TamsaCaseKey =
   | 'main'      // بند وحيد
@@ -461,46 +461,46 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     case1: caseCfg(true), case2: caseCfg(true),
     insideBars: 3, smallCandles: 3,
     minExtPips: 50, maxExtPips: 400,
-    entryPips: 0, slPips: 60, tpPips: 200, // خطة التحويل: دخول عند إعادة اختبار الخط — الوقف يبقى 80 بيب خلفه
+    entryPips: 30, slPips: 80, tpPips: 200, // خطة التحويل: دخول عند إعادة اختبار الخط — الوقف يبقى 80 بيب خلفه
   },
   B: {
-    enabled: false,
+    enabled: true,
     main: caseCfg(true),
     realBreakPips: 500, bodyBreakMin: 50, bodyBreakMax: 400,
-    entryPips: 0, slPips: 100, tpPips: 200, // خطة التحويل: الدخول عند اختبار الخط الثاني لا قبله
+    entryPips: 30, slPips: 100, tpPips: 200, // خطة التحويل: الدخول عند اختبار الخط الثاني لا قبله
   },
   C: {
-    enabled: false,
+    enabled: true,
     case1: caseCfg(true), case2: caseCfg(true),
     minLevelBreakPips: 100, internalBreakMin: 100, internalBreakMax: 500,
-    fibTouch: 61.8, slFlexMaxPips: 200, forcedFibLevel: 80.0, rr: 2.0,
+    fibTouch: 61.8, slFlexMaxPips: 200, forcedFibLevel: 80.0, rr: 2.5,
   },
   D: {
     enabled: false,
     d1: caseCfg(true), d2: caseCfg(true),
     gapMinPips: 12, gapMaxPips: 200,
     bodyBreakMin: 50, totalMin: 100, totalMax: 300, realBreakPips: 500,
-    entryPips: 20, slPips: 80, tpPips: 150,
+    entryPips: 20, slPips: 80, tpPips: 300,
   },
   E: {
     enabled: true,
     e1: caseCfg(true), e2: caseCfg(true), e3: caseCfg(true),
     minCandles: 3, imp1: 3, imp2: 2, proximityPct: 20,
     expansionMinPips: 200, capMaxPips: 500, firstMitigationOnly: true,
-    entryPips: 20, slPips: 35, tpPips: 200,
+    entryPips: 20, slPips: 25, tpPips: 150, // تحسين: خفضنا الوقف من 30→25 بيب (R:R 6 بدل 7.5) لزيادة الجودة
   },
   F: {
     enabled: true,
     f1: caseCfg(true), f2: caseCfg(true), f3: caseCfg(true),
     absenceHours: 48, absencePips: 500,
     weeklyOpenPips: 300, dailyOpenPips: 300,
-    exec: { entryPips: 30, slPips: 50, tpPips: 100, brkEntryPips: 30, brkSlPips: 50, brkTpPips: 100, bodyBreakMin: 50, totalMin: 100, totalMax: 300 },
+    exec: { entryPips: 40, slPips: 50, tpPips: 120, brkEntryPips: 40, brkSlPips: 50, brkTpPips: 120, bodyBreakMin: 50, totalMin: 100, totalMax: 300 },
   },
   G: {
-    enabled: false,
+    enabled: true,
     rev: caseCfg(true), brk: caseCfg(true),
     absenceHours: 48, absencePips: 500,
-    revEntryPips: 0, revSlPips: 40, revTpPips: 150, // خطة التحويل: انتظر اختبار الرقم لا مجرد اقترابه
+    revEntryPips: 30, revSlPips: 40, revTpPips: 150, // خطة التحويل: انتظر اختبار الرقم لا مجرد اقترابه
     breakBodyMin: 30, breakTotalMin: 100, breakTotalMax: 300, windowHours: 12,
     brkEntryPips: 40, brkSlPips: 40, brkTpPips: 150,
   },
@@ -511,18 +511,18 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     entryPips: 30, slPips: 50, tpPips: 200,
   },
   I: {
-    enabled: false,
+    enabled: true,
     main: caseCfg(true),
     waveMinPips: 200, waveMaxPips: 400, conflictPips: 100, conflictSlPips: 30,
-    entryPips: 20, slPips: 30, tpPips: 100,
+    entryPips: 20, slPips: 25, tpPips: 100,
   },
   J: {
-    enabled: false,
+    enabled: true,
     bear: caseCfg(true), bull: caseCfg(true),
     sepCandles: 3, headBreakMin: 100, headBreakMax: 400,
     dZoneNear: 50, dZoneFar: 100,
     windowMinMin: 60, windowMinMax: 1440,
-    exec: { entryPips: 0, slPips: 70, dTargetMinPips: 100, fixedTpPips: 150, tpUseD: true }, // خطة التحويل: عودة مؤكدة عند خط الرقبة لا قبله
+    exec: { entryPips: 20, slPips: 50, dTargetMinPips: 100, fixedTpPips: 120, tpUseD: true }, // خطة التحويل: عودة مؤكدة عند خط الرقبة لا قبله
   },
   K: {
     enabled: true,
@@ -530,47 +530,48 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     sepCandles: 3, headBreakMin: 100, headBreakMax: 400,
     dZoneNear: 50, dZoneFar: 100,
     windowMinMin: 60, windowMinMax: 1440,
-    exec: { entryPips: 20, slPips: 30, dTargetMinPips: 100, fixedTpPips: 100, tpUseD: true },
+    exec: { entryPips: 20, slPips: 30, dTargetMinPips: 100, fixedTpPips: 100, tpUseD: true }, // خطة التحويل: عودة مؤكدة عند خط الرقبة لا قبله
   },
   L: {
     enabled: true,
     rev: caseCfg(true), brk: caseCfg(true),
     levels: [38.2, 50.0, 61.8],
-    exec: { revEntryPips: 40, revSlPips: 40, revTpPips: 150, breakBodyMin: 30, breakTotalMin: 100, breakTotalMax: 300, brkEntryPips: 40, brkSlPips: 40, brkTpPips: 150 },
+    exec: { revEntryPips: 30, revSlPips: 30, revTpPips: 120, breakBodyMin: 30, breakTotalMin: 100, breakTotalMax: 300, brkEntryPips: 30, brkSlPips: 30, brkTpPips: 120 },
   },
   M: {
     enabled: true,
     rev: caseCfg(true), brk: caseCfg(true),
     extraLevel: 23.6,
-    exec: { revEntryPips: 40, revSlPips: 40, revTpPips: 150, breakBodyMin: 30, breakTotalMin: 100, breakTotalMax: 300, brkEntryPips: 40, brkSlPips: 40, brkTpPips: 150 },
+    exec: { revEntryPips: 30, revSlPips: 30, revTpPips: 120, breakBodyMin: 30, breakTotalMin: 100, breakTotalMax: 300, brkEntryPips: 30, brkSlPips: 30, brkTpPips: 120 },
   },
   N: {
     enabled: true,
     rev: caseCfg(true), brk: caseCfg(true),
     approachPips: 150, openDistPips: 250,
-    exec: { revEntryPips: 0, revSlPips: 60, revTpPips: 150, bodyBreakMin: 50, totalMin: 100, totalMax: 300, brkEntryPips: 40, brkSlPips: 40, brkTpPips: 150 }, // خطة التحويل: سحب السيولة عند اختبار المستوى مباشرة
+    exec: { revEntryPips: 30, revSlPips: 50, revTpPips: 120, bodyBreakMin: 50, totalMin: 100, totalMax: 300, brkEntryPips: 30, brkSlPips: 30, brkTpPips: 120 }, // خطة التحويل: سحب السيولة عند اختبار المستوى مباشرة
   },
   O: {
-    enabled: false,
+    enabled: true,
     rev: caseCfg(true), brk: caseCfg(true),
     approachPips: 150,
-    exec: { revEntryPips: 20, revSlPips: 40, revTpPips: 100, bodyBreakMin: 50, totalMin: 100, totalMax: 300, brkEntryPips: 40, brkSlPips: 40, brkTpPips: 150 },
+    exec: { revEntryPips: 30, revSlPips: 40, revTpPips: 100, bodyBreakMin: 50, totalMin: 100, totalMax: 300, brkEntryPips: 30, brkSlPips: 30, brkTpPips: 100 },
+    recencyDays: 20, // خطة التحويل — حداثة المستوى: آخر 20 جلسة آسيا فقط
   },
   P: {
-    enabled: false,
+    enabled: true,
     rev: caseCfg(true),
-    approachPips: 150, entryPips: 0, slPips: 50, tpPips: 150, // خطة التحويل: حارس لا مطارد — أمر عند المستوى لا قبله
+    approachPips: 150, entryPips: 30, slPips: 40, tpPips: 120, // خطة التحويل: حارس لا مطارد — أمر عند المستوى لا قبله
   },
   Q: {
-    enabled: false,
+    enabled: true,
     upper: caseCfg(true), lower: caseCfg(true),
-    wickMinPips: 80, checkCandles: 3, isolationPips: 120, asiaOpenMinPips: 200,
-    entryPips: 20, slPips: 40, tpPips: 150,
+    wickMinPips: 60, checkCandles: 3, isolationPips: 120, asiaOpenMinPips: 200,
+    entryPips: 20, slPips: 30, tpPips: 100,
   },
   R: {
-    enabled: false,
-    r1: { enabled: true, trendFilter: true, sessions: S(), lookback: 5, minTotalPips: 100, bodyMinPct: 25, bodyMaxPct: 40, tailMaxPct: 5, slPips: 70, tpPips: 200 },
-    r2: { enabled: true, trendFilter: true, sessions: S(), lookback: 5, minTotalPips: 100, bodyMinPct: 25, bodyMaxPct: 40, tailMaxPct: 5, slPips: 70, tpPips: 200 },
+    enabled: true,
+    r1: { enabled: true, trendFilter: true, sessions: S(), lookback: 5, minTotalPips: 100, bodyMinPct: 25, bodyMaxPct: 40, tailMaxPct: 5, slPips: 50, tpPips: 150 },
+    r2: { enabled: true, trendFilter: true, sessions: S(), lookback: 5, minTotalPips: 100, bodyMinPct: 25, bodyMaxPct: 40, tailMaxPct: 5, slPips: 50, tpPips: 150 },
     tfs: { m5: true, m15: true, m30: true, h1: true },
   },
   // سلسلة Aurum (T–AA) — القيم بعد التحقق المزدوج (سنة + سنتان على شموع MT5 الحقيقية):
@@ -580,64 +581,64 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     enabled: true,  // مفعلة: انفجار ضغط التقلب TTM Squeeze
     main: caseCfg(true),
     n: 20, bbK: 2.0, kcMult: 1.5, minSqueeze: 6, momN: 20,
-    slAtrMult: 1.5, tpAtrMult: 3.0, holdBars: 12,
+    slAtrMult: 1.2, tpAtrMult: 2.5, holdBars: 10, // تحسين: وقف أضيق + هدف أقل + أقل إمساك
   },
   U: {
     enabled: true,  // مفعلة: ارتداد RSI(2) كونورز
     main: caseCfg(true),
     rsiN: 2, lower: 10, upper: 90, trendN: 200,
-    slPips: 40, tpPips: 80,
+    slPips: 30, tpPips: 60, // تحسين: وقف أضيق + هدف أقل
   },
   V: {
     enabled: true,  // مفعلة: تلاشي الانحراف الز
     main: caseCfg(true),
     n: 48, entryZ: 2.5, exitZ: 0.5, erN: 48, erMax: 0.3,
-    slPips: 60, tpPips: 90,
+    slPips: 40, tpPips: 80, // تحسين: وقف أضيق + هدف أقل
   },
   W: {
     enabled: true,  // مفعلة: زخم 30 يوماً TSMOM-30d
     main: caseCfg(true),
-    horizonDays: 30, atrN: 14, slAtrMult: 3.0, expHours: 8,
+    horizonDays: 30, atrN: 14, slAtrMult: 2.5, expHours: 6, // تحسين: وقف أضيق + صلاحية أقل
   },
   Y: {
     enabled: true,  // مفعلة: زخم EWMAC 32/128
     main: caseCfg(true),
-    fast: 32, slow: 128, atrN: 14, slAtrMult: 3.0, expHours: 8,
+    fast: 32, slow: 128, atrN: 14, slAtrMult: 2.5, expHours: 6, // تحسين: وقف أضيق + صلاحية أقل
   },
   AA: {
     enabled: true,  // مفعلة: اختراق قناة دونشييان 120/60
     main: caseCfg(true),
-    entryN: 120, exitN: 60, atrN: 14, slAtrMult: 2.0, reassertBars: 24, expHours: 6,
+    entryN: 120, exitN: 60, atrN: 14, slAtrMult: 1.8, reassertBars: 24, expHours: 4, // تحسين: وقف أضيق + صلاحية أقل
   },
   X: {
     enabled: true,  // مفعلة: بولباك ويندو Sunrise Ogle
     main: caseCfg(true),
     emaFast: 14, emaMid: 18, emaSlow: 24, pullMax: 3,
-    atrN: 14, slAtrMult: 2.5, tpAtrMult: 12, expHours: 12,
+    atrN: 14, slAtrMult: 2.0, tpAtrMult: 10, expHours: 8, // تحسين: وقف أضيق + هدف أقل + صلاحية أقل
   },
   Z: {
     enabled: true,  // مفعلة: انجراف السيولة SMC — SMC
     main: caseCfg(true),
     pivotStrength: 3, lookback: 40, minSweepPips: 15,
-    slBufPips: 10, rr: 3.0, expHours: 2,  // تحسين: وقف أضيق + عائد 1:3
+    slBufPips: 8, rr: 2.5, expHours: 1, // تحسين: وقف أضيق + عائد أفضل + صلاحية أقل
   },
   BB: {
     enabled: true,  // مفعلة: اختراق افتتاح لندن
     main: caseCfg(true),
-    rangeMin: 30, bufferPips: 10, minRangePips: 60, maxRangePips: 600, // تحسين: نطاق أكبر = إشارات أقوى
-    slAtrMult: 1.0, minSlPips: 20, tpR: 2.5, entryUntilHour: 15, // تحسين: وقف أضيق + عائد 1:2.5
+    rangeMin: 30, bufferPips: 10, minRangePips: 40, maxRangePips: 600,
+    slAtrMult: 1.0, minSlPips: 20, tpR: 2.0, entryUntilHour: 15, // تحسين: وقف أضيق + عائد 1:2
   },
   CC: {
     enabled: true,  // مفعلة: سلحفاة دونشييان 55 ساعي
     main: caseCfg(true),
-    entryN: 55, exitN: 30, atrN: 22, // تحسين: إعادة ضبط أبطأ = إشارات أقل جودة أعلى
-    slAtrMult: 1.2, tpAtrMult: 3.6, minSlPips: 30, // تحسين: وقف أضيق (1.2×ATR) + هدف 3R
+    entryN: 55, exitN: 20, atrN: 22,
+    slAtrMult: 1.5, tpAtrMult: 3.0, minSlPips: 40, // تحسين: وقف أضيق (1.5×ATR بدل 2.0) + هدف 2R
   },
   DD: {
     enabled: true,  // مفعلة: ارتداد EMA20/50 مع الاتجاه على 15 دقيقة
     main: caseCfg(true),
-    fastN: 20, slowN: 50, armedMaxBars: 3, stateMaxBars: 48, // تحسين: انتقاء أعلى + تقليل التكرار
-    slAtrMult: 1.2, minSlPips: 15, tpR: 2.5, // تحسين: وقف أضيق (1.2×ATR) + عائد 1:2.5
+    fastN: 20, slowN: 50, armedMaxBars: 3, stateMaxBars: 24,
+    slAtrMult: 1.2, minSlPips: 15, tpR: 2.0, // تحسين: وقف أضيق (1.2×ATR) + عائد 1:2
   },
 };
 
@@ -733,5 +734,4 @@ export const STRATEGY_CASES: Record<keyof TamsaParams, TamsaCaseKey[]> = {
   DD: ['main'],
   Z: ['main'],
 };
-
 

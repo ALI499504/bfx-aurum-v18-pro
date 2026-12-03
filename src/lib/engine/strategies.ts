@@ -119,9 +119,9 @@ function push(out: SignalEvent[], ev: SignalEvent) {
 // والجداول تُبنى مرة واحدة لكل لقطة يومية (مفتاح: طول السلسلة اليومية).
 // موثق تجريبياً: بوابة H رفعت عامل ربحها من 0.45 إلى 1.13 وDD من 128% إلى 60%.
 // ============================================================
-const TREND_GATED: ReadonlySet<StrategyId> = new Set(['A', 'B', 'C', 'F', 'G', 'H', 'J', 'N', 'O', 'P']);
-const ER_GATED: ReadonlySet<StrategyId> = new Set(['C', 'G', 'H', 'O']);        // خطة التحويل: G انضم للبوابة (الاختبار المؤكد + الهدوء)
-const ER_GATED_CORE: ReadonlySet<StrategyId> = new Set(['C', 'H', 'O']);        // النواة الأصلية — للمحاكاة القبلية حصراً
+const TREND_GATED: ReadonlySet<StrategyId> = new Set<StrategyId>(['A', 'B', 'C', 'F', 'G', 'H', 'J', 'N', 'O', 'P']);
+const ER_GATED: ReadonlySet<StrategyId> = new Set<StrategyId>(['C', 'G', 'H', 'O']);        // خطة التحويل: G انضم للبوابة (الاختبار المؤكد + الهدوء)
+const ER_GATED_CORE: ReadonlySet<StrategyId> = new Set<StrategyId>(['C', 'H', 'O']);        // النواة الأصلية — للمحاكاة القبلية حصراً
 const ER_QUIET_MAX = 0.30;
 const TSMOM_DAYS = 30;
 const ER_DAYS = 20;
