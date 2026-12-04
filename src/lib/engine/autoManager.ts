@@ -16,8 +16,8 @@ import { ALLOWED_SESSIONS, STRATEGY_CASES, SessionKey } from './tamsa-params';
 import { Settings } from './rules';
 
 const MIN_TRADES_STRATEGY = 30;   // أقل عينة لقرار تعطيل استراتيجية (خطة التحويل — القاعدة 29: عينة الحكم 30 صفقة)
-const MIN_TRADES_SESSION = 8;     // أقل عينة لقرار قتل جلسة (قرار جلسة لا حكم استراتيجية)
-const SESSION_KILL_NET = -8;      // خسارة دولار تبرر قتل جلسة (على لوت 0.01)
+const MIN_TRADES_SESSION = 12;    // أقل عينة لقرار قتل جلسة (قرار جلسة لا حكم استراتيجية) — رفع لتجنب variance
+const SESSION_KILL_NET = -12;     // خسارة دولار تبرر قتل جلسة (على لوت 0.01) — تخفيف
 const PF_DISABLE = 1.0;           // عتبة PF للتعطيل
 const PF_REENABLE = 1.15;         // عتبة إعادة التفعيل (PF أعلى لثقة أكبر)
 
@@ -34,7 +34,7 @@ const SCORING = {
   samplePoints: { max: 10, minTrades: 50 },
 };
 // عتبة التفعيل المفضي: 60/100 — ما دونها يُؤجل الاستراتيجية
-const MIN_SCORE_ENABLE = 60;
+const MIN_SCORE_ENABLE = 55;
 
 export interface StrategyMetrics {
   strategy: string; trades: number; wins: number; winRate: number;

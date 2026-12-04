@@ -27,7 +27,7 @@ export function fastSession(t: number): SessionId | null {
   if (h < 10) return 'asia';
   if (h < 15) return 'london';
   if (h < 19) return 'londonNY';
-  if (h < 23) return 'ny';
+  if (h < 22) return 'ny';
   return null;
 }
 
