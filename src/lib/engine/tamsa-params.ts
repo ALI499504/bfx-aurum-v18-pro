@@ -460,8 +460,8 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     enabled: true,
     case1: caseCfg(true), case2: caseCfg(true),
     insideBars: 3, smallCandles: 3,
-    minExtPips: 50, maxExtPips: 400,
-    entryPips: 0, slPips: 60, tpPips: 200, // خطة التحويل: دخول عند إعادة اختبار الخط — الوقف يبقى 80 بيب خلفه
+    minExtPips: 30, maxExtPips: 400,
+    entryPips: 0, slPips: 60, tpPips: 300, // خطة التحويل: دخول عند إعادة اختبار الخط — الوقف يبقى 80 بيب خلفه
   },
   B: {
     enabled: false,
@@ -486,8 +486,8 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     enabled: true,
     e1: caseCfg(true), e2: caseCfg(true), e3: caseCfg(true),
     minCandles: 3, imp1: 3, imp2: 2, proximityPct: 20,
-    expansionMinPips: 200, capMaxPips: 500, firstMitigationOnly: true,
-    entryPips: 20, slPips: 30, tpPips: 200,
+    expansionMinPips: 100, capMaxPips: 500, firstMitigationOnly: true,
+    entryPips: 20, slPips: 30, tpPips: 400,
   },
   F: {
     enabled: true,
@@ -579,7 +579,7 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
   T: {
     enabled: true,  // مفعلة: انفجار ضغط التقلب TTM Squeeze
     main: caseCfg(true),
-    n: 20, bbK: 2.0, kcMult: 1.5, minSqueeze: 6, momN: 20,
+    n: 20, bbK: 2.0, kcMult: 1.5, minSqueeze: 4, momN: 20,
     slAtrMult: 1.5, tpAtrMult: 3.0, holdBars: 12,
   },
   U: {
@@ -613,31 +613,31 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     enabled: true,  // مفعلة: بولباك ويندو Sunrise Ogle
     main: caseCfg(true),
     emaFast: 14, emaMid: 18, emaSlow: 24, pullMax: 3,
-    atrN: 14, slAtrMult: 2.5, tpAtrMult: 12, expHours: 12,
+    atrN: 14, slAtrMult: 2.5, tpAtrMult: 16, expHours: 12,
   },
   Z: {
     enabled: true,  // مفعلة: انجراف السيولة SMC — SMC
     main: caseCfg(true),
-    pivotStrength: 3, lookback: 40, minSweepPips: 15,
-    slBufPips: 10, rr: 3.0, expHours: 2,  // تحسين: وقف أضيق + عائد 1:3
+    pivotStrength: 3, lookback: 40, minSweepPips: 10,
+    slBufPips: 6, rr: 4.0, expHours: 2,  // تحسين: وقف أضيق + عائد 1:3
   },
   BB: {
     enabled: true,  // مفعلة: اختراق افتتاح لندن
     main: caseCfg(true),
     rangeMin: 30, bufferPips: 10, minRangePips: 60, maxRangePips: 600, // تحسين: نطاق أكبر = إشارات أقوى
-    slAtrMult: 1.0, minSlPips: 20, tpR: 2.5, entryUntilHour: 15, // تحسين: وقف أضيق + عائد 1:2.5
+    slAtrMult: 0.8, minSlPips: 20, tpR: 3.5, entryUntilHour: 15, // تحسين: وقف أضيق + عائد 1:2.5
   },
   CC: {
     enabled: true,  // مفعلة: سلحفاة دونشييان 55 ساعي
     main: caseCfg(true),
     entryN: 55, exitN: 30, atrN: 22, // تحسين: إعادة ضبط أبطأ = إشارات أقل جودة أعلى
-    slAtrMult: 1.2, tpAtrMult: 3.6, minSlPips: 30, // تحسين: وقف أضيق (1.2×ATR) + هدف 3R
+    slAtrMult: 0.9, tpAtrMult: 4.5, minSlPips: 30, // تحسين: وقف أضيق (1.2×ATR) + هدف 3R
   },
   DD: {
     enabled: true,  // مفعلة: ارتداد EMA20/50 مع الاتجاه على 15 دقيقة
     main: caseCfg(true),
     fastN: 20, slowN: 50, armedMaxBars: 3, stateMaxBars: 48, // تحسين: انتقاء أعلى + تقليل التكرار
-    slAtrMult: 1.2, minSlPips: 15, tpR: 2.5, // تحسين: وقف أضيق (1.2×ATR) + عائد 1:2.5
+    slAtrMult: 0.9, minSlPips: 15, tpR: 3.5, // تحسين: وقف أضيق (1.2×ATR) + عائد 1:2.5
   },
 };
 

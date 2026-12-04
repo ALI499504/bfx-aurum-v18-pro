@@ -19,6 +19,7 @@
     "jsx": "react-jsx",
     "incremental": true,
     "experimentalDecorators": true,
+    "types": ["node", "react", "react-dom"],
     "emitDecoratorMetadata": true,
     "plugins": [
       {
