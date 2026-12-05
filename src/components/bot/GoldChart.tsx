@@ -393,7 +393,11 @@ export function GoldChart({ candles, emaFast, emaSlow, trades, showEma, levels, 
 
     const plotW = w - AXIS_W;
     const plotH = h - TIME_H;
-    ctx.fillStyle = S.bg;
+    // خلفية gradient (modern — TradingView style)
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+    bgGrad.addColorStop(0, S.bg);
+    bgGrad.addColorStop(1, '#0a0e17');
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
     if (!data.length || plotW < 30 || plotH < 40) return;
 
@@ -465,24 +469,27 @@ export function GoldChart({ candles, emaFast, emaSlow, trades, showEma, levels, 
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // ===== حجم التداول (Tick Volume) — أعمدة بلون Volumes الصلب أسفل الشارت كالميتاتريدر =====
+    // ===== حجم التداول (Tick Volume) — أعمدة بلون Volumes with gradient (modern style) =====
     let vMax = 1;
     for (let i = i0; i <= i1; i++) vMax = Math.max(vMax, data[i].v ?? 1);
-    const volH = plotH * 0.18;
-    const bodyW = Math.max(1, Math.floor(v.spacing * 0.66));  // جسم الشمعة ≈ 66% من الخلية بفجوة واضحة — نسبة MT5
+    const volH = plotH * 0.15;
+    const bodyW = Math.max(1, Math.floor(v.spacing * 0.72));  // جسم الشمعة ≈ 72% من الخلية
     const bwOff = Math.floor(bodyW / 2);
-    ctx.fillStyle = S.vol;
     for (let i = i0; i <= i1; i++) {
       const d = data[i];
       const x = Math.round(xFor(i));
       const vh = Math.max(1, Math.round(((d.v ?? 1) / vMax) * volH));
+      const up = d.c >= d.o;
+      const grad = ctx.createLinearGradient(0, plotH - vh, 0, plotH);
+      grad.addColorStop(0, up ? 'rgba(38,166,154,0.5)' : 'rgba(239,83,80,0.5)');
+      grad.addColorStop(1, up ? 'rgba(38,166,154,0.15)' : 'rgba(239,83,80,0.15)');
+      ctx.fillStyle = grad;
       ctx.fillRect(x - bwOff, plotH - vh, bodyW, vh);
     }
 
-    // ===== الشموع — خوارزمية MT5 الرسمية من توثيق MetaQuotes =====
-    // الفتيل (tails) بلون Bar up/Bar down + جسم بتعبئة Bull/Bear candle وحواف 1px بلون Bar up/Bar down
-    // (في Black on White / Color on White الجسم الصاعد بلون الخلفية → مجوّف بحدود واضحة كالطرفية تماماً)
+    // ===== الشموع — Modern TradingView style: rounded corners + subtle shadow + gradient body =====
     const minBody = 1;
+    const cornerR = Math.min(2, bodyW / 4);
     for (let i = i0; i <= i1; i++) {
       const d = data[i];
       const x = Math.round(xFor(i));
@@ -490,26 +497,42 @@ export function GoldChart({ candles, emaFast, emaSlow, trades, showEma, levels, 
       const doji = Math.abs(d.c - d.o) < 0.005;
       const wickCol = doji ? S.line : (up ? S.barUp : S.barDown);
       const fillCol = doji ? S.line : (up ? S.bull : S.bear);
-      // الفتيل (High→Low) — 1px في منتصف الشمعة تماماً كالميتاتريدر
+      // الفتيل (High→Low) — 1px في منتصف الشمعة (modern)
       const yH = Math.round(yFor(d.h));
       const yL = Math.round(yFor(d.l));
       ctx.fillStyle = wickCol;
       ctx.fillRect(x, yH, 1, Math.max(1, yL - yH));
-      // الجسم (Open→Close): صندوق بلون الحواف ثم تعبئة داخلية (تترك الإطار 1px ظاهراً)
+      // الجسم (Open→Close): rounded corners + gradient fill
       const yO = yFor(d.o), yC = yFor(d.c);
       const top = Math.min(yO, yC);
       const bh = Math.max(minBody, Math.round(Math.abs(yO - yC)));
       const bx = x - bwOff;
       if (bh <= minBody) {
         ctx.fillStyle = fillCol;
-        ctx.fillRect(bx, Math.round(top), bodyW, 1); // دوجي/جسم صغير → خط 1px بلون التعبئة
+        ctx.fillRect(bx, Math.round(top), bodyW, 1);
       } else {
-        ctx.fillStyle = wickCol;                     // الحواف (edges) بلون Bar up/down — المواصفة الرسمية
-        ctx.fillRect(bx, Math.round(top), bodyW, bh);
-        if (bodyW > 2 && bh > 2) {
-          ctx.fillStyle = fillCol;                   // التعبئة الداخلية بلون Bull/Bear candle
-          ctx.fillRect(bx + 1, Math.round(top) + 1, bodyW - 2, bh - 2);
-        }
+        // ظل خفيف (shadow) — modern depth effect
+        ctx.shadowColor = 'rgba(0,0,0,0.25)';
+        ctx.shadowBlur = 2;
+        ctx.shadowOffsetY = 1;
+        // جسم الشمعة (rounded rect)
+        ctx.fillStyle = fillCol;
+        const r = Math.min(cornerR, bh / 2, bodyW / 2);
+        ctx.beginPath();
+        ctx.moveTo(bx + r, top);
+        ctx.arcTo(bx + bodyW, top, bx + bodyW, top + bh, r);
+        ctx.arcTo(bx + bodyW, top + bh, bx, top + bh, r);
+        ctx.arcTo(bx, top + bh, bx, top, r);
+        ctx.arcTo(bx, top, bx + bodyW, top, r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        // حافة 1px
+        ctx.strokeStyle = wickCol;
+        ctx.lineWidth = 1;
+        ctx.stroke();
       }
     }
 
@@ -637,13 +660,15 @@ export function GoldChart({ candles, emaFast, emaSlow, trades, showEma, levels, 
     const dir = tickDirRef.current;
     const tagBg = dir === 'up' ? S.bidUpBg : dir === 'down' ? S.bidDownBg : S.bidTagBg;
     const tagTx = dir === 'up' ? S.bidUpText : dir === 'down' ? S.bidDownText : S.bidTagText;
+    // بطاقة السعر على المحور — rounded corners (modern)
+    const tagR = 4;
     ctx.fillStyle = tagBg;
-    ctx.fillRect(plotW, yTag - 9, AXIS_W, 18);
-    // سهم البطاقة الصغير — مثلث يشير لليمين نحو السعر (نمط MT5)
     ctx.beginPath();
-    ctx.moveTo(plotW + 1, yTag);
-    ctx.lineTo(plotW + 5, yTag - 4);
-    ctx.lineTo(plotW + 5, yTag + 4);
+    ctx.moveTo(plotW + tagR, yTag - 9);
+    ctx.arcTo(plotW + AXIS_W, yTag - 9, plotW + AXIS_W, yTag + 9, tagR);
+    ctx.arcTo(plotW + AXIS_W, yTag + 9, plotW, yTag + 9, tagR);
+    ctx.arcTo(plotW, yTag + 9, plotW, yTag - 9, tagR);
+    ctx.arcTo(plotW, yTag - 9, plotW + AXIS_W, yTag - 9, tagR);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = tagTx;
