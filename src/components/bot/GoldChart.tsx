@@ -131,11 +131,11 @@ export function saveScheme(id: Mt5SchemeId) {
   try { localStorage.setItem(LS_SCHEME, id); } catch { /* ignore */ }
 }
 
-const AXIS_W = 64;   // عرض محور الأسعار يمين — مثل MT5
-const TIME_H = 22;   // ارتفاع محور الوقت أسفل
-const FONT = '11px Tahoma, "Segoe UI", sans-serif';
-const FONT_TAG = 'bold 10px Tahoma, "Segoe UI", sans-serif';
-const FONT_LABEL = '10px Tahoma, "Segoe UI", sans-serif';
+const AXIS_W = 68;   // عرض محور الأسعار يمين — modern
+const TIME_H = 26;   // ارتفاع محور الوقت أسفل
+const FONT = '11px "Inter", "Segoe UI", system-ui, sans-serif';
+const FONT_TAG = 'bold 10px "Inter", "Segoe UI", system-ui, sans-serif';
+const FONT_LABEL = '10px "Inter", "Segoe UI", system-ui, sans-serif';
 
 function pad2(n: number) { return n < 10 ? `0${n}` : `${n}`; }
 /** تنسيق وقت UTC — توقيت الطرفية (أوقات الشموع تُخزَّن UTC) */
@@ -419,9 +419,10 @@ export function GoldChart({ candles, emaFast, emaSlow, trades, showEma, levels, 
     const pFor = (y: number) => pMin + ((plotH - y) / plotH) * (pMax - pMin);
     const dec = pMax < 50 ? 3 : 2;
 
-    // ===== الشبكة: خطوط سعر مرتبة + خطوط وقت — 1px بلون Grid كالميتاتريدر =====
+    // ===== الشبكة: خطوط سعر مرتبة + خطوط وقت — modern subtle grid (TradingView style) =====
     ctx.strokeStyle = S.grid;
     ctx.lineWidth = 1;
+    ctx.setLineDash([]);
     ctx.beginPath();
     const priceStep = niceStep((pMax - pMin) / 6);
     let p = Math.ceil(pMin / priceStep) * priceStep;
