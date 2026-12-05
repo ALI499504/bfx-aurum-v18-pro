@@ -2,10 +2,10 @@
 // الضابط الذاتي للاستراتيجيات — بحث شبكي مع تحقق خارجي (Walk-Forward)
 // ------------------------------------------------------------
 // مهمته (أمر المالك): «اضبط كل الاستراتيجيات لتكون ناجحة» —
-//   1) نافذة تدريب: 2025-06-01 → 2026-05-31 (12 شهراً من شموع MT5 الحقيقية)
+//   1) نافذة تدريب: 2020-01-01 → 2023-12-31 (4 سنوات من شموع MT5 الحقيقية)
 //   2) لكل استراتيجية: شبكة قيم لمعاملي الوقف والهدف (وأحياناً معامل
 //      فني إضافي) تُقيّم كلها على نافذة التدريب.
-//   3) أفضل تركيبة تُختبر على نافذة تحقق خارجية لم تُلمس: 2026-06-01 → الآن
+//   3) أفضل تركيبة تُختبر على نافذة تحقق خارجية لم تُلمس: 2024-01-01 → الآن
 //      — لا تُعتمد إلا إذا نجحت خارج العينة (PF≥1 وصافي موجب).
 //   4) تطبيق المعاملات المعتمدة على إعدادات البوت + تقرير موثق.
 // بلا تسلل مستقبلي: كل قيمة تُقيَّم بمعرفة زمنية كاملة داخل نافذتها.
@@ -63,23 +63,20 @@ export const TUNER_GRID: Record<string, ParamAxis[]> = {
   Q: [{ paths: ['slPips'], values: [30, 40, 50] }, { paths: ['tpPips'], values: [120, 150, 200] }],
   R: [{ paths: ['r1.slPips', 'r2.slPips'], values: [50, 70, 90] }, { paths: ['r1.tpPips', 'r2.tpPips'], values: [150, 200, 250] }],
   S: [{ paths: ['london.slPips', 'ny.slPips'], values: [60, 80, 100] }, { paths: ['london.tpPips', 'ny.tpPips'], values: [120, 150, 200] }],
-  T: [{ paths: ['slAtrMult'], values: [1.0, 1.5, 2.0] }, { paths: ['tpAtrMult'], values: [2.5, 3.0, 4.0] }],
-  U: [{ paths: ['slPips'], values: [30, 40, 50] }, { paths: ['tpPips'], values: [60, 80, 100] }],
-  V: [{ paths: ['slPips'], values: [40, 60, 80] }, { paths: ['tpPips'], values: [60, 90, 120] }],
   W: [{ paths: ['slAtrMult'], values: [1.5, 2.0, 2.5] }, { paths: ['tpAtrMult'], values: [3.0, 4.0, 5.0] }],
 };
 
 const TRAIN_W: BacktestWindow = {
-  fromT: Date.UTC(2025, 5, 1) - 180 * 86400e3,
-  toT: Date.UTC(2026, 4, 31, 23, 59, 59),
-  reportFrom: Date.UTC(2025, 5, 1),
-  reportTo: Date.UTC(2026, 4, 31, 23, 59, 59),
+  fromT: Date.UTC(2020, 0, 1) - 180 * 86400e3,
+  toT: Date.UTC(2023, 11, 31, 23, 59, 59),
+  reportFrom: Date.UTC(2020, 0, 1),
+  reportTo: Date.UTC(2023, 11, 31, 23, 59, 59),
   permanent: true,
 };
 const OOS_W: BacktestWindow = {
-  fromT: Date.UTC(2026, 5, 1) - 180 * 86400e3,
+  fromT: Date.UTC(2024, 0, 1) - 180 * 86400e3,
   toT: Date.now(),
-  reportFrom: Date.UTC(2026, 5, 1),
+  reportFrom: Date.UTC(2024, 0, 1),
   reportTo: Date.now(),
   permanent: false,
 };

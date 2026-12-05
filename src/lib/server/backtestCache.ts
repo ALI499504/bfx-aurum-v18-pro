@@ -41,11 +41,12 @@ const MAX_MEMOS = 8;         // سقف اللقطات المحفوظة (كل ل�
 // أول شمعة متاحة وآخر شمعة واصلة — كلاهما يتحرك مع إعادة سحب الجسر، وعمق
 // التاريخ في الطرفية، وكل شمعة 5m جديدة. من الآن:
 //   • بداية «كل التاريخ» مثبتة على مرساة سحب الجسر الرسمية (2025-01-01)
+//     أو First Candle Available إن كانت أبعد — مرساة 2020-01-01
 //     أو أول شمعة متاحة إن كانت أبعد — لا تتأثر بإعادة السحب نفسها.
 //   • نهاية أي نافذة = آخر يوم سوري «مكتمل» — الشمعة الجارية واليوم
 //     غير المكتمل يُستبعدان، فالرقم ثابت طوال اليوم ولا يدخل إلى الحساب
 //     شمعة نصف مكتملة ولا حدث أخبار مؤرخ في المستقبل.
-const HISTORY_ANCHOR_MS = Date.UTC(2022, 0, 1); // كل التاريخ من 2022
+const HISTORY_ANCHOR_MS = Date.UTC(2020, 0, 1); // كل التاريخ من 2020
 
 /** نهاية آخر يوم سوري مكتمل داخل البيانات (بالمللي ثانية UTC) */
 function lastClosedSyriaDayEnd(lastT: number): number {
@@ -94,7 +95,7 @@ export function resolveWindow(year: number | null, fromYear?: number | null, toY
   let start: number, end: number;
   if (year !== null) { start = Date.UTC(year, 0, 1); end = Math.min(Date.UTC(year + 1, 0, 1) - 1, closedEnd); }
   else if (fromYear != null && toYear != null) { start = Date.UTC(fromYear, 0, 1); end = Math.min(Date.UTC(toYear + 1, 0, 1) - 1, closedEnd); }
-  else { start = Math.max(c5[0].t, HISTORY_ANCHOR_MS); end = closedEnd; } // كل التاريخ: مثبت على مرساة 2025-01-01 حتى آخر يوم مكتمل
+  else { start = Math.max(c5[0].t, HISTORY_ANCHOR_MS); end = closedEnd; } // كل التاريخ: مثبت على مرساة 2020-01-01 حتى آخر يوم مكتمل
   if (end <= start) return null;
   return {
     fromT: start - WARMUP_MS,

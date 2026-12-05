@@ -49,7 +49,7 @@ export interface FeedState {
   pushes: number;
 }
 
-const MAX_PER_TF = 300_000; // يكفي لتاريخ 5m من 2025-01-01 (~190 ألف شمعة حقيقية)
+const MAX_PER_TF = 750_000; // يكفي لتاريخ 5m من 2020-01-01 (~7 سنوات شموع حقيقية)
 const MAX_POSITIONS = 100;
 const MAX_DEALS = 800;
 export const MT5_FRESH_MS = 120_000; // نعتبر الاتصال حياً ضمن دقيقتين من آخر دفعة

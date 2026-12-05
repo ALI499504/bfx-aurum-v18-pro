@@ -1,6 +1,6 @@
 // ============================================================
 // محرك الباك تيست — Backtest Engine Framework
-// من 2025-01-01 حتى اليوم | سبريد ثابت | قواعد عليا | سلم أولويات
+// من 2020-01-01 حتى اليوم | سبريد ثابت | قواعد عليا | سلم أولويات
 // ============================================================
 import { Candle, Dir, Setup, StrategyId, TF, TF_MS, Trade, pips, SESSION_AR, SessionId, STRATEGY_NAMES } from './types';
 import { currentSession, syriaHour, syriaWeekday, previousUSHighLow, SYRIA_OFFSET_MS, syriaDayNum } from './sessions';
