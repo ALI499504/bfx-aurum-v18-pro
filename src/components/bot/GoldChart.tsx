@@ -69,16 +69,16 @@ export interface Mt5Scheme {
 
 export const MT5_SCHEMES: Record<Mt5SchemeId, Mt5Scheme> = {
   green: {
-    id: 'green', name: 'Green on Black',
-    bg: '#000000', fg: '#c8c8c8', grid: '#282828', axis: '#3a3a3a',
-    barUp: '#00ff00', barDown: '#ff0000',
-    bull: '#00ff00', bear: '#ff0000',
-    line: '#00ff00', vol: '#008000',
-    bid: '#c8c8c8', bidTagBg: '#b4b4b4', bidTagText: '#000000', cross: '#7f7f7f', crossTagBg: '#6f6f6f', crossTagText: '#ffffff',
-    bidUpBg: '#00ff00', bidUpText: '#000000', bidDownBg: '#ff0000', bidDownText: '#ffffff', sep: '#3a3a3a',
-    entry: '#4e86e0', sl: '#ff2d2d', tp: '#00e70b', struct: '#7a7a3a',
-    buyArrow: '#4d9feb', sellArrow: '#ff4444', emaFast: '#e2bd60', emaSlow: '#8fa7ff',
-    plate: 'rgba(0,0,0,0.78)', dark: true,
+    id: 'green', name: 'Modern Dark (TradingView style)',
+    bg: '#131722', fg: '#d1d4dc', grid: '#2a2e39', axis: '#363a45',
+    barUp: '#26a69a', barDown: '#ef5350',
+    bull: '#26a69a', bear: '#ef5350',
+    line: '#26a69a', vol: '#26a69a',
+    bid: '#787b86', bidTagBg: '#f0f3fa', bidTagText: '#131722', cross: '#787b86', crossTagBg: '#2a2e39', crossTagText: '#d1d4dc',
+    bidUpBg: '#26a69a', bidUpText: '#ffffff', bidDownBg: '#ef5350', bidDownText: '#ffffff', sep: '#363a45',
+    entry: '#2962ff', sl: '#f23645', tp: '#089981', struct: '#787b86',
+    buyArrow: '#26a69a', sellArrow: '#ef5350', emaFast: '#ff9800', emaSlow: '#2962ff',
+    plate: 'rgba(19,23,34,0.85)', dark: true,
   },
   yellow: {
     id: 'yellow', name: 'Yellow on Black',
