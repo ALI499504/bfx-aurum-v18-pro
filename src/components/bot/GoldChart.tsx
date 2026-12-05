@@ -69,16 +69,16 @@ export interface Mt5Scheme {
 
 export const MT5_SCHEMES: Record<Mt5SchemeId, Mt5Scheme> = {
   green: {
-    id: 'green', name: 'Modern Dark (TradingView style)',
-    bg: '#131722', fg: '#d1d4dc', grid: '#2a2e39', axis: '#363a45',
-    barUp: '#26a69a', barDown: '#ef5350',
-    bull: '#26a69a', bear: '#ef5350',
-    line: '#26a69a', vol: '#26a69a',
-    bid: '#787b86', bidTagBg: '#f0f3fa', bidTagText: '#131722', cross: '#787b86', crossTagBg: '#2a2e39', crossTagText: '#d1d4dc',
-    bidUpBg: '#26a69a', bidUpText: '#ffffff', bidDownBg: '#ef5350', bidDownText: '#ffffff', sep: '#363a45',
-    entry: '#2962ff', sl: '#f23645', tp: '#089981', struct: '#787b86',
-    buyArrow: '#26a69a', sellArrow: '#ef5350', emaFast: '#ff9800', emaSlow: '#2962ff',
-    plate: 'rgba(19,23,34,0.85)', dark: true,
+    id: 'green', name: 'Professional Dark (Modern)',
+    bg: '#0d1117', fg: '#c9d1d9', grid: '#1e2430', axis: '#2d333b',
+    barUp: '#3fb950', barDown: '#f85149',
+    bull: '#3fb950', bear: '#f85149',
+    line: '#58a6ff', vol: '#3fb950',
+    bid: '#6e7681', bidTagBg: '#f0f6fc', bidTagText: '#0d1117', cross: '#6e7681', crossTagBg: '#1e2430', crossTagText: '#c9d1d9',
+    bidUpBg: '#3fb950', bidUpText: '#ffffff', bidDownBg: '#f85149', bidDownText: '#ffffff', sep: '#2d333b',
+    entry: '#58a6ff', sl: '#f85149', tp: '#3fb950', struct: '#6e7681',
+    buyArrow: '#3fb950', sellArrow: '#f85149', emaFast: '#d29922', emaSlow: '#58a6ff',
+    plate: 'rgba(13,17,23,0.9)', dark: true,
   },
   yellow: {
     id: 'yellow', name: 'Yellow on Black',
@@ -555,12 +555,11 @@ export function GoldChart({ candles, emaFast, emaSlow, trades, showEma, levels, 
       drawLine(emaSlow, S.emaSlow);
     }
 
-    // ===== أسهم دخول الصفقات — أزرق شراء / أحمر بيع مع اسم الاستراتيجية (نمط MT5) =====
+    // ===== إشارات دخول الصفقات — تصميم modern: دوائر منفصلة مع عنوان clearly visible =====
     const t0 = data[i0]?.t ?? 0, t1 = data[i1]?.t ?? 0;
     ctx.font = FONT_LABEL;
     for (const tr of trades) {
       if (tr.entryT < t0 || tr.entryT > t1) continue;
-      // أقرب شمعة لزمن الدخول
       let idx = -1, best = Infinity;
       for (let i = i0; i <= i1; i++) { const dd = Math.abs(data[i].t - tr.entryT); if (dd < best) { best = dd; idx = i; } }
       if (idx < 0) continue;
@@ -568,20 +567,46 @@ export function GoldChart({ candles, emaFast, emaSlow, trades, showEma, levels, 
       const x = Math.round(xFor(idx));
       const buy = tr.dir === 'buy';
       const col = buy ? S.buyArrow : S.sellArrow;
-      const y = buy ? yFor(d.l) + 14 : yFor(d.h) - 14;
+      // موقع الإشارة: 12px من high/low (أبعد عن الشمعة لتجنب الاختلاط)
+      const y = buy ? yFor(d.l) + 18 : yFor(d.h) - 18;
+      // ظل glow (modern)
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 0;
+      // دائرة الإشارة (modern marker)
       ctx.fillStyle = col;
       ctx.beginPath();
-      if (buy) { ctx.moveTo(x, y - 6); ctx.lineTo(x - 4.5, y + 2); ctx.lineTo(x + 4.5, y + 2); }
-      else { ctx.moveTo(x, y + 6); ctx.lineTo(x - 4.5, y - 2); ctx.lineTo(x + 4.5, y - 2); }
-      ctx.closePath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      // حرف B/S داخل الدائرة
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 8px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(buy ? 'B' : 'S', x, y);
+      ctx.textBaseline = 'alphabetic';
+      // عنوان الاستراتيجية (badge) - أسفل/أعلى الدائرة
       const label = tr.strategy;
-      if (label && v.spacing > 4) {
-        const ty = buy ? y + 13 : y - 9;
+      if (label && v.spacing > 5) {
+        const ty = buy ? y + 14 : y - 14;
         const tw = ctx.measureText(label).width;
+        // خلفية badge (rounded rect)
+        const badgeR = 3;
+        const bx = x - tw / 2 - 4, by = ty - 9, bw = tw + 8, bh = 13;
         ctx.fillStyle = S.plate;
-        ctx.fillRect(x - tw / 2 - 2, ty - 9, tw + 4, 12);
+        ctx.beginPath();
+        ctx.moveTo(bx + badgeR, by);
+        ctx.arcTo(bx + bw, by, bx + bw, by + bh, badgeR);
+        ctx.arcTo(bx + bw, by + bh, bx, by + bh, badgeR);
+        ctx.arcTo(bx, by + bh, bx, by, badgeR);
+        ctx.arcTo(bx, by, bx + bw, by, badgeR);
+        ctx.closePath();
+        ctx.fill();
+        // نص
         ctx.fillStyle = col;
+        ctx.font = FONT_LABEL;
         ctx.textAlign = 'center';
         ctx.fillText(label, x, ty + 1);
         ctx.textAlign = 'left';
