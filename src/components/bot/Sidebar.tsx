@@ -1,6 +1,6 @@
 'use client';
 
-// الشاشة الجانبية — نافذة التنقل وحالة المحرك
+// الشاشة الجانبية — نافذة التنقل وحالة المحرك (تصميم modern)
 import { useBot } from './store';
 import { JARVIS_SECTION_CLOSED } from '@/lib/jarvis-flag';
 import { cn } from '@/lib/utils';
@@ -25,7 +25,6 @@ const TABS = [
 ];
 
 // قسم «جارفس — القلب النابض» مغلق بقرار المالك — التبويب يختفي من القائمة
-// وتنابق بقية أقسام البوت تعمل بشكل طبيعي (إعادة الفتح: jarvis-flag.ts)
 const VISIBLE_TABS = JARVIS_SECTION_CLOSED ? TABS.filter(t => t.id !== 'jarvis') : TABS;
 
 export function Sidebar() {
@@ -34,10 +33,10 @@ export function Sidebar() {
   const trend = stats?.finalStructure?.trend1h;
 
   return (
-    <aside className="w-full lg:w-[264px] shrink-0 border-l border-[#1b2334] bg-[#0c111d] flex flex-col lg:h-full max-h-[45vh] lg:max-h-none overflow-y-auto">
+    <aside className="w-full lg:w-[280px] shrink-0 border-l border-[#2a2e39] bg-gradient-to-b from-[#131722] via-[#0d1117] to-[#0a0e17] flex flex-col lg:h-full max-h-[45vh] lg:max-h-none overflow-y-auto backdrop-blur-xl">
       {/* التنقل */}
-      <nav className="p-2.5 flex-1">
-        <div className="text-[9px] font-bold text-[#5a6474] tracking-wider px-2 pt-1 pb-2">التنقل</div>
+      <nav className="p-3 flex-1">
+        <div className="text-[9px] font-bold text-[#787b86] tracking-widest px-2 pt-1 pb-2 uppercase">التنقل</div>
         {VISIBLE_TABS.map(t => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -46,17 +45,17 @@ export function Sidebar() {
               key={t.id}
               onClick={() => setTab(t.id)}
               className={cn(
-                'relative w-full text-right flex items-start gap-3 rounded-lg px-3 py-2.5 mb-0.5 transition-colors border',
+                'relative w-full text-right flex items-start gap-3 rounded-xl px-3.5 py-3 mb-1 transition-all duration-200 border group',
                 active
-                  ? 'bg-gradient-to-l from-[#d9b45c]/14 to-[#d9b45c]/4 border-[#d9b45c]/35'
-                  : 'border-transparent hover:bg-[#141a29]'
+                  ? 'bg-gradient-to-l from-[#2962ff]/20 to-[#2962ff]/5 border-[#2962ff]/40 shadow-[0_0_20px_rgba(41,98,255,0.15)]'
+                  : 'border-transparent hover:bg-[#1e222d] hover:border-[#2a2e39]'
               )}
             >
-              {active && <span className="absolute inset-y-2 right-0 w-[2.5px] rounded-full bg-[#d9b45c]" />}
-              <Icon className={cn('mt-0.5 shrink-0', active ? 'text-[#d9b45c]' : 'text-[#8a94a6]')} size={17} />
+              {active && <span className="absolute inset-y-2 right-0 w-[3px] rounded-full bg-gradient-to-b from-[#2962ff] to-[#26a69a]" />}
+              <Icon className={cn('mt-0.5 shrink-0 transition-transform duration-200 group-hover:scale-110', active ? 'text-[#2962ff]' : 'text-[#787b86] group-hover:text-[#d1d4dc]')} size={18} />
               <span className="min-w-0">
-                <span className={cn('block text-[12.5px] font-bold', active ? 'text-[#d9b45c]' : 'text-[#e9edf4]')}>{t.label}</span>
-                <span className="block text-[10px] text-[#8a94a6] truncate mt-px">{t.sub}</span>
+                <span className={cn('block text-[13px] font-bold transition-colors', active ? 'text-[#d1d4dc]' : 'text-[#d1d4dc] group-hover:text-white')}>{t.label}</span>
+                <span className="block text-[10px] text-[#787b86] truncate mt-0.5 group-hover:text-[#9598a1]">{t.sub}</span>
               </span>
             </button>
           );
@@ -64,26 +63,26 @@ export function Sidebar() {
       </nav>
 
       {/* حالة المحرك */}
-      <div className="p-3 border-t border-[#1b2334] space-y-2 bg-[#0d1220]">
-        <div className="text-[9px] font-bold text-[#5a6474] tracking-wider px-1">حالة المحرك</div>
-        <div className="rounded-lg bg-[#101726] border border-[#1b2334] p-2.5 space-y-1.5">
-          <div className="flex items-center justify-between text-[10.5px]">
-            <span className="text-[#8a94a6]">اتجاه 1H</span>
-            <span className={cn('font-bold', trend === 'up' ? 'text-[#2ebd85]' : trend === 'down' ? 'text-[#f6465d]' : 'text-[#8a94a6]')}>
+      <div className="p-3 border-t border-[#2a2e39] space-y-2 bg-gradient-to-b from-[#0d1117] to-[#0a0e17]">
+        <div className="text-[9px] font-bold text-[#787b86] tracking-widest px-1 uppercase">حالة المحرك</div>
+        <div className="rounded-xl bg-gradient-to-br from-[#1e222d] to-[#131722] border border-[#2a2e39] p-3 space-y-2 shadow-[0_4px_12px_rgba(0,0,0,0.3)]">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="text-[#787b86]">اتجاه 1H</span>
+            <span className={cn('font-bold font-mono', trend === 'up' ? 'text-[#26a69a]' : trend === 'down' ? 'text-[#ef5350]' : 'text-[#787b86]')}>
               {trend === 'up' ? 'صاعد ▲' : trend === 'down' ? 'هابط ▼' : 'عرضي ◆'}
             </span>
           </div>
-          <div className="flex items-center justify-between text-[10.5px]">
-            <span className="text-[#8a94a6]">اتجاه 4H</span>
-            <span className={cn('font-bold',
-              stats?.finalStructure?.trend4h === 'up' ? 'text-[#2ebd85]' : stats?.finalStructure?.trend4h === 'down' ? 'text-[#f6465d]' : 'text-[#8a94a6]')}>
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="text-[#787b86]">اتجاه 4H</span>
+            <span className={cn('font-bold font-mono',
+              stats?.finalStructure?.trend4h === 'up' ? 'text-[#26a69a]' : stats?.finalStructure?.trend4h === 'down' ? 'text-[#ef5350]' : 'text-[#787b86]')}>
               {stats?.finalStructure?.trend4h === 'up' ? 'صاعد ▲' : stats?.finalStructure?.trend4h === 'down' ? 'هابط ▼' : 'عرضي ◆'}
             </span>
           </div>
           {stats && (
-            <div className="flex items-center justify-between text-[10.5px]">
-              <span className="text-[#8a94a6]">صافي الباك تيست</span>
-              <span className={cn('font-mono font-bold', stats.netPnl >= 0 ? 'text-[#2ebd85]' : 'text-[#f6465d]')}>
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-[#787b86]">صافي الباك تيست</span>
+              <span className={cn('font-mono font-bold', stats.netPnl >= 0 ? 'text-[#26a69a]' : 'text-[#ef5350]')}>
                 {stats.netPnl >= 0 ? '+' : ''}{stats.netPnl.toFixed(2)}$
               </span>
             </div>
@@ -92,12 +91,12 @@ export function Sidebar() {
         <button
           onClick={() => { if (!running) runBacktest(); }}
           disabled={running}
-          className="w-full flex items-center justify-center gap-2 rounded-lg bg-gradient-to-l from-[#e8c66f] to-[#d9b45c] hover:from-[#f0d283] hover:to-[#e5c26e] disabled:opacity-60 text-[#0a0e17] font-black text-[12px] py-2.5 shadow-[0_2px_12px_rgba(217,180,92,0.25)] transition-all"
+          className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#2962ff] to-[#1e88e5] hover:from-[#3b7bff] hover:to-[#2196f3] disabled:opacity-60 text-white font-black text-[12px] py-2.5 shadow-[0_4px_16px_rgba(41,98,255,0.3)] transition-all duration-200 hover:shadow-[0_6px_20px_rgba(41,98,255,0.4)]"
         >
           {running ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Gauge className="w-4 h-4" />}
           {running ? 'جارٍ إعادة الاختبار...' : 'تحديث وإعادة الاختبار'}
         </button>
-        <div className="text-center text-[9.5px] text-[#5a6474]">
+        <div className="text-center text-[9.5px] text-[#787b86]">
           {dirty ? 'هناك تعديلات غير محفوظة...' : saving ? 'جارٍ الحفظ...' : 'الإعدادات محفوظة تلقائياً'}
         </div>
       </div>
