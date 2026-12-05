@@ -67,19 +67,18 @@ export function TopBar() {
   const up = (d.changePct ?? 0) >= 0;
 
   return (
-    <header className="h-13 shrink-0 z-20 relative border-b border-[#1b2334] bg-gradient-to-l from-[#0b101c] via-[#111827] to-[#0b101c] flex items-center gap-3 sm:gap-4 px-3 sm:px-4">
+    <header className="h-14 shrink-0 z-20 relative border-b border-[#2d333b] bg-gradient-to-l from-[#0d1117] via-[#131722] to-[#0d1117] flex items-center gap-3 sm:gap-4 px-3 sm:px-4 backdrop-blur-xl">
       {/* الهوية */}
       <div className="flex items-center gap-2.5 min-w-0">
-        {/* الشعار المعتمد: رأس الثور (رمز السوق الصاعد) — ذهبي على أزرق داكن بهوية اللوحة */}
         <Image src="/bull.svg" alt="BFX AURUM — رأس الثور" width={36} height={36}
-          className="w-9 h-9 shrink-0 drop-shadow-[0_0_8px_rgba(217,180,92,0.28)]"
+          className="w-9 h-9 shrink-0 drop-shadow-[0_0_12px_rgba(217,180,92,0.35)]"
           title="BFX AURUM — رأس الثور" priority />
         <div className="hidden sm:block min-w-0">
           <div className="font-black text-[14.5px] leading-tight tracking-wide">
             BFX AURUM <span className="text-[#d9b45c]">v18</span>
             <span className="mr-2 text-[9px] font-bold text-[#0a0e17] bg-gradient-to-l from-[#e8c66f] to-[#d9b45c] rounded px-1.5 py-px align-middle">PRO</span>
           </div>
-          <div className="text-[9.5px] text-[#8a94a6] leading-tight truncate">تيرمنال الذهب XAUUSD — دليل هندسة الهيكل الفني</div>
+          <div className="text-[9.5px] text-[#6e7681] leading-tight truncate">تيرمنال الذهب XAUUSD — دليل هندسة الهيكل الفني</div>
         </div>
       </div>
 
