@@ -85,7 +85,7 @@ function gateDir(ctx: DetectorsCtx, st: StrategyId, cs: string | undefined, cfg:
       }
     }
   }
-  // بوابة أيام الأسبوع المعطلة (الأحد=0، السبت=6)
+  // بوابة أيام الأسبوع المعطلة (الأحد=0، السبت=6) — حذف weekend trading (low liquidity)
   const disabledDays = cfg.disabledDaysOfWeek ?? [];
   if (disabledDays.length > 0) {
     const d = new Date(t + 3 * 3600e3);
@@ -100,6 +100,26 @@ function gateDir(ctx: DetectorsCtx, st: StrategyId, cs: string | undefined, cfg:
     const d = new Date(t + 3 * 3600e3);
     const hour = d.getUTCHours();
     if (disabledHours.includes(hour)) {
+      return { ok: false, scenario: 1 };
+    }
+  }
+  // بوابة التقلب — عدم التداول في أسواق راكدة جداً أو فوضوية جداً
+  const minVolPips = cfg.minVolatilityPips ?? 10;
+  const maxVolPips = cfg.maxVolatilityPips ?? 150;
+  const atr14 = ctx.atr14?.(t); // ATR 14 على الساعة الحالية
+  if (atr14 !== undefined) {
+    const atrPips = atr14 / PIP;
+    if (atrPips < minVolPips || atrPips > maxVolPips) {
+      return { ok: false, scenario: 1 };
+    }
+  }
+  // بوابة الاتجاه متعدد الأطر — عدم التداول ضد الترند العام
+  if (cfg.requireTrendAlignment !== false) {
+    const trend1h = ctx.trend1hAt?.(t);
+    const trend1d = ctx.trend1dAt?.(t);
+    const aligned = (dir === 'buy' && trend1h === 'up') || (dir === 'sell' && trend1h === 'down');
+    const alignedDaily = (dir === 'buy' && trend1d === 'up') || (dir === 'sell' && trend1d === 'down');
+    if (!aligned || !alignedDaily) {
       return { ok: false, scenario: 1 };
     }
   }
