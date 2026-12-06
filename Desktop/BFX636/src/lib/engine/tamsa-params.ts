@@ -25,7 +25,7 @@ export interface CaseCfg {
 }
 
 const S = () => ({ asia: true, london: true, londonNY: true, ny: true });
-const caseCfg = (enabled = true): CaseCfg => ({ enabled, s1: S(), s2: S(), disabledMonths: [[2025, 2], [2025, 6], [2025, 8], [2026, 7], [2026, 12]], disabledDaysOfWeek: [0, 6], disabledHours: [0, 1, 2, 21, 22, 23] });
+const caseCfg = (enabled = true): CaseCfg => ({ enabled, s1: S(), s2: S(), disabledMonths: [[2025, 2], [2025, 8], [2026, 12]], disabledDaysOfWeek: [0, 6], disabledHours: [0, 1, 2, 21, 22, 23] });
 
 // ---------- A: كسر النطاق العرضي لشموع 4H ----------
 export interface AParams {
@@ -429,7 +429,7 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     e1: caseCfg(true), e2: caseCfg(true), e3: caseCfg(true),
     minCandles: 3, imp1: 3, imp2: 2, proximityPct: 20,
     expansionMinPips: 100, capMaxPips: 500, firstMitigationOnly: true,
-    entryPips: 20, slPips: 50, tpPips: 200,
+    entryPips: 20, slPips: 45, tpPips: 190, // تحسين: وقف أضيق 45 + هدف 190 (RR 1:4.2) ضمن سقف 15$
   },
   F: {
     enabled: true,
@@ -450,7 +450,7 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     enabled: true,
     main: caseCfg(true),
     breakPips: 200, conflictPips: 100, conflictSlPips: 30,
-    entryPips: 30, slPips: 90, tpPips: 200,
+    entryPips: 30, slPips: 85, tpPips: 190, // تحسين: وقف 85 + هدف 190 (RR 1:2.2)
   },
   I: {
     enabled: false,
