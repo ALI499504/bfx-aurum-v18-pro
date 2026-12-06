@@ -85,6 +85,24 @@ function gateDir(ctx: DetectorsCtx, st: StrategyId, cs: string | undefined, cfg:
       }
     }
   }
+  // بوابة أيام الأسبوع المعطلة (الأحد=0، السبت=6)
+  const disabledDays = cfg.disabledDaysOfWeek ?? [];
+  if (disabledDays.length > 0) {
+    const d = new Date(t + 3 * 3600e3);
+    const dayOfWeek = d.getUTCDay();
+    if (disabledDays.includes(dayOfWeek)) {
+      return { ok: false, scenario: 1 };
+    }
+  }
+  // بوابة ساعات اليوم المعطلة (ساعات سيولة منخفضة: 0-2 UTC، 21-23 UTC)
+  const disabledHours = cfg.disabledHours ?? [];
+  if (disabledHours.length > 0) {
+    const d = new Date(t + 3 * 3600e3);
+    const hour = d.getUTCHours();
+    if (disabledHours.includes(hour)) {
+      return { ok: false, scenario: 1 };
+    }
+  }
   const sk = sessionAt(t);
   const scenario = pickScenario(dir, ctx.emaAt(t));
   const toggles = ctx.sessionsOf(st, cs, scenario);
