@@ -457,7 +457,7 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     entryPips: 30, slPips: 90, tpPips: 200, // معاملة Tuner الأصلية التي وصلت 9500
   },
   I: {
-    enabled: false,
+    enabled: true,
     main: caseCfg(true),
     waveMinPips: 200, waveMaxPips: 400, conflictPips: 100, conflictSlPips: 30,
     entryPips: 20, slPips: 30, tpPips: 100,
@@ -529,7 +529,7 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     slAtrMult: 1.5, tpAtrMult: 3.0, holdBars: 12,
   },
   U: {
-    enabled: false,
+    enabled: true,
     main: caseCfg(true),
     rsiN: 2, lower: 10, upper: 90, trendN: 200,
     slPips: 40, tpPips: 80,
