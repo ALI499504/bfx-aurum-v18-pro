@@ -457,7 +457,7 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     entryPips: 30, slPips: 90, tpPips: 200, // معاملة Tuner الأصلية التي وصلت 9500
   },
   I: {
-    enabled: true,
+    enabled: false,
     main: caseCfg(true),
     waveMinPips: 200, waveMaxPips: 400, conflictPips: 100, conflictSlPips: 30,
     entryPips: 20, slPips: 30, tpPips: 100,
@@ -485,17 +485,16 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     exec: { revEntryPips: 40, revSlPips: 30, revTpPips: 120, breakBodyMin: 30, breakTotalMin: 100, breakTotalMax: 300, brkEntryPips: 40, brkSlPips: 30, brkTpPips: 120 },
   },
   M: {
-    enabled: true,
+    enabled: false,
     rev: caseCfg(true), brk: caseCfg(true),
     extraLevel: 23.6,
-    exec: { revEntryPips: 40, revSlPips: 40, revTpPips: 200, breakBodyMin: 30, breakTotalMin: 100, breakTotalMax: 300, brkEntryPips: 40, brkSlPips: 40, brkTpPips: 200 },
+    exec: { revEntryPips: 40, revSlPips: 40, revTpPips: 200, breakBodyMin: 30, breakTotalMin: 100, breakTotalMax: 300, brkEntryPips: 40, brkSlPips: 50, brkTpPips: 200 },
   },
   N: {
-    enabled: true,
+    enabled: false,
     rev: caseCfg(true), brk: caseCfg(true),
     approachPips: 150, openDistPips: 250,
-    exec: { revEntryPips: 0, revSlPips: 80, revTpPips: 200, bodyBreakMin: 50, totalMin: 100, totalMax: 300, brkEntryPips: 40, brkSlPips: 80, brkTpPips: 200 }, // خطة التحويل: سحب السيولة عند اختبار المستوى مباشرة
-  },
+    exec: { revEntryPips: 0, revSlPips: 50, revTpPips: 200, bodyBreakMin: 50, totalMin: 100, totalMax: 300, brkEntryPips: 40, brkSlPips: 50, brkTpPips: 200 },
   O: {
     enabled: false,
     rev: caseCfg(true), brk: caseCfg(true),
