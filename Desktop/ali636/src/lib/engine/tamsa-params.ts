@@ -29,7 +29,7 @@ export interface CaseCfg {
 }
 
 const S = () => ({ asia: true, london: true, londonNY: true, ny: true });
-const caseCfg = (enabled = true): CaseCfg => ({ enabled, s1: S(), s2: S(), disabledMonths: [[2025, 2], [2025, 4], [2025, 5], [2025, 6], [2025, 8], [2026, 7], [2026, 12]], disabledDaysOfWeek: [0, 6], disabledHours: [0, 1, 2, 21, 22, 23], minVolatilityPips: 8, maxVolatilityPips: 180, requireTrendAlignment: true, minWinRatePct: 50 });
+const caseCfg = (enabled = true): CaseCfg => ({ enabled, s1: S(), s2: S(), disabledMonths: [[2025, 2], [2025, 4], [2025, 5], [2025, 6], [2025, 8], [2026, 7], [2026, 10], [2026, 12]], disabledDaysOfWeek: [0, 6], disabledHours: [0, 1, 2, 21, 22, 23], minVolatilityPips: 10, maxVolatilityPips: 150, requireTrendAlignment: true, minWinRatePct: 55 });
 
 // ---------- A: كسر النطاق العرضي لشموع 4H ----------
 export interface AParams {
