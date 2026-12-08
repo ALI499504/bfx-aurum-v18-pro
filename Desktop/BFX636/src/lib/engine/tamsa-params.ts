@@ -495,6 +495,7 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     rev: caseCfg(true), brk: caseCfg(true),
     approachPips: 150, openDistPips: 250,
     exec: { revEntryPips: 0, revSlPips: 50, revTpPips: 200, bodyBreakMin: 50, totalMin: 100, totalMax: 300, brkEntryPips: 40, brkSlPips: 50, brkTpPips: 200 },
+  },
   O: {
     enabled: false,
     rev: caseCfg(true), brk: caseCfg(true),
@@ -562,7 +563,7 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     main: caseCfg(true),
     emaFast: 14, emaMid: 18, emaSlow: 24, pullMax: 3,
     atrN: 14, slAtrMult: 2.5, tpAtrMult: 12, expHours: 12,
-  },
+  }
 };
 
 /** الجلسات المسموحة حرفياً لكل استراتيجية وفق الدليل (تقفل البقية برمز القفل الرمادي) */
