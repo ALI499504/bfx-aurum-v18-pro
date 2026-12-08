@@ -403,7 +403,7 @@ export interface TamsaParams {
 
 export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
   A: {
-    enabled: true,
+    enabled: false,
     case1: caseCfg(true), case2: caseCfg(true),
     insideBars: 3, smallCandles: 3,
     minExtPips: 30, maxExtPips: 400,
@@ -416,34 +416,34 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     entryPips: 0, slPips: 100, tpPips: 200,
   },
   C: {
-    enabled: true,
+    enabled: false,
     case1: caseCfg(true), case2: caseCfg(true),
     minLevelBreakPips: 100, internalBreakMin: 100, internalBreakMax: 500,
     fibTouch: 61.8, slFlexMaxPips: 200, forcedFibLevel: 80.0, rr: 2.0,
   },
   D: {
-    enabled: true,
+    enabled: false,
     d1: caseCfg(true), d2: caseCfg(true),
     gapMinPips: 12, gapMaxPips: 200,
     bodyBreakMin: 50, totalMin: 100, totalMax: 300, realBreakPips: 500,
     entryPips: 20, slPips: 80, tpPips: 150,
   },
 E: {
-    enabled: true,
+    enabled: false,
     e1: caseCfg(true), e2: caseCfg(true), e3: caseCfg(true),
     minCandles: 3, imp1: 3, imp2: 2, proximityPct: 20,
     expansionMinPips: 100, capMaxPips: 500, firstMitigationOnly: true,
     entryPips: 20, slPips: 50, tpPips: 250, // معاملات الباك الكامل المثبتة (+3593$) — لا تُعدّل إلا بتوليف جديد موثق
   },
   F: {
-    enabled: true,
+    enabled: false,
     f1: caseCfg(true), f2: caseCfg(true), f3: caseCfg(true),
     absenceHours: 48, absencePips: 500,
     weeklyOpenPips: 300, dailyOpenPips: 300,
     exec: { entryPips: 30, slPips: 50, tpPips: 100, brkEntryPips: 30, brkSlPips: 50, brkTpPips: 100, bodyBreakMin: 50, totalMin: 100, totalMax: 300 },
   },
   G: {
-    enabled: true,
+    enabled: false,
     rev: caseCfg(true), brk: caseCfg(true),
     absenceHours: 48, absencePips: 500,
     revEntryPips: 0, revSlPips: 40, revTpPips: 150, // خطة التحويل: انتظر اختبار الرقم لا مجرد اقترابه
@@ -451,19 +451,19 @@ E: {
     brkEntryPips: 40, brkSlPips: 40, brkTpPips: 150,
   },
   H: {
-    enabled: true,
+    enabled: false,
     main: caseCfg(true),
     breakPips: 200, conflictPips: 100, conflictSlPips: 30,
     entryPips: 30, slPips: 90, tpPips: 200, // معاملة Tuner الأصلية التي وصلت 9500
   },
   I: {
-    enabled: true,
+    enabled: false,
     main: caseCfg(true),
     waveMinPips: 250, waveMaxPips: 600, conflictPips: 150, conflictSlPips: 35,
     entryPips: 25, slPips: 35, tpPips: 125,
   },
   J: {
-    enabled: true,
+    enabled: false,
     bear: caseCfg(true), bull: caseCfg(true),
     sepCandles: 3, headBreakMin: 100, headBreakMax: 400,
     dZoneNear: 50, dZoneFar: 100,
@@ -471,7 +471,7 @@ E: {
     exec: { entryPips: 0, slPips: 70, dTargetMinPips: 100, fixedTpPips: 150, tpUseD: true }, // خطة التحويل: عودة مؤكدة عند خط الرقبة لا قبله
   },
   K: {
-    enabled: true,
+    enabled: false,
     bear: caseCfg(true), bull: caseCfg(true),
     sepCandles: 3, headBreakMin: 100, headBreakMax: 400,
     dZoneNear: 50, dZoneFar: 100,
@@ -479,13 +479,13 @@ E: {
     exec: { entryPips: 20, slPips: 30, dTargetMinPips: 100, fixedTpPips: 100, tpUseD: true },
   },
   L: {
-    enabled: true,
+    enabled: false,
     rev: caseCfg(true), brk: caseCfg(true),
     levels: [38.2, 50.0, 61.8],
     exec: { revEntryPips: 40, revSlPips: 30, revTpPips: 120, breakBodyMin: 30, breakTotalMin: 100, breakTotalMax: 300, brkEntryPips: 40, brkSlPips: 30, brkTpPips: 120 },
   },
   M: {
-    enabled: true,
+    enabled: false,
     rev: caseCfg(true), brk: caseCfg(true),
     extraLevel: 23.6,
     exec: { revEntryPips: 40, revSlPips: 40, revTpPips: 200, breakBodyMin: 30, breakTotalMin: 100, breakTotalMax: 300, brkEntryPips: 40, brkSlPips: 50, brkTpPips: 200 },
@@ -508,15 +508,15 @@ E: {
     approachPips: 150, entryPips: 0, slPips: 50, tpPips: 150, // خطة التحويل: حارس لا مطارد — أمر عند المستوى لا قبله
   },
   Q: {
-    enabled: true,
+    enabled: false,
     upper: caseCfg(true), lower: caseCfg(true),
     wickMinPips: 80, checkCandles: 3, isolationPips: 120, asiaOpenMinPips: 200,
     entryPips: 20, slPips: 40, tpPips: 150,
   },
 R: {
   enabled: false,
-  r1: { enabled: true, trendFilter: true, sessions: S(), lookback: 5, minTotalPips: 100, bodyMinPct: 25, bodyMaxPct: 40, tailMaxPct: 5, slPips: 70, tpPips: 200 },
-  r2: { enabled: true, trendFilter: true, sessions: S(), lookback: 5, minTotalPips: 100, bodyMinPct: 25, bodyMaxPct: 40, tailMaxPct: 5, slPips: 70, tpPips: 200 },
+  r1: { enabled: false, trendFilter: true, sessions: S(), lookback: 5, minTotalPips: 100, bodyMinPct: 25, bodyMaxPct: 40, tailMaxPct: 5, slPips: 70, tpPips: 200 },
+  r2: { enabled: false, trendFilter: true, sessions: S(), lookback: 5, minTotalPips: 100, bodyMinPct: 25, bodyMaxPct: 40, tailMaxPct: 5, slPips: 70, tpPips: 200 },
   tfs: { m5: true, m15: true, m30: true, h1: true },
 },
   // سلسلة Aurum (T–AA) — القيم بعد التحقق المزدوج (سنة + سنتان على شموع MT5 الحقيقية):
@@ -529,7 +529,7 @@ R: {
     slAtrMult: 1.5, tpAtrMult: 3.0, holdBars: 12,
   },
   U: {
-    enabled: true,
+    enabled: false,
     main: caseCfg(true),
     rsiN: 2, lower: 8, upper: 70, trendN: 150,
     slPips: 45, tpPips: 95,
@@ -544,28 +544,28 @@ R: {
 
     // زخم 30 يوماً TSMOM-30d — تفعيل للكسب الشهري الثابت (PF1.26 في التحقق المزدوج)
     // مكوّن السلة المعتمدة يعمل في مساره الظلي المستقل (src/lib/engine/basket.ts)
-    enabled: true,
+    enabled: false,
     main: caseCfg(true),
     horizonDays: 30, atrN: 14, slAtrMult: 2.5, expHours: 8,
   },
   Y: {
 
     // زخم EWMAC 32/128 — تفعيل للكسب الشهري الثابت (PF1.26/1.43 في التحقق المزدوج)
-    enabled: true,
+    enabled: false,
     main: caseCfg(true),
     fast: 32, slow: 128, atrN: 14, slAtrMult: 2.5, expHours: 8,
   },
   AA: {
 
     // اختراق قناة دونشييان 120/60 — تفعيل للكسب الشهري الثابت (PF>4.0 في التحقق المزدوج)
-    enabled: true,
+    enabled: false,
     main: caseCfg(true),
     entryN: 100, exitN: 60, atrN: 14, slAtrMult: 2.0, reassertBars: 24, expHours: 6,
   },
   X: {
 
     // بولباك ويندو Sunrise Ogle — تفعيل للسلة المعتمدة (محقق بحثياً على MT5)
-    enabled: true,
+    enabled: false,
     main: caseCfg(true),
     emaFast: 14, emaMid: 18, emaSlow: 24, pullMax: 5,
     atrN: 14, slAtrMult: 2.0, tpAtrMult: 10, expHours: 12,
