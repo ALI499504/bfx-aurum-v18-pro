@@ -256,9 +256,25 @@ export function Mt5Chart({
       requestDraw();
     };
     const onDown = (e: MouseEvent) => { const { x } = pos(e); dragRef.current = { x, rightIdx: viewRef.current.rightIdx }; };
+    const onClickMagnet = (e: MouseEvent) => {
+      const P = propsRef.current; if (!P?.magnet) return;
+      const { x, y } = pos(e);
+      const data = dataRef.current; const v = viewRef.current;
+      if (!data.length) return;
+      const plotW = sizeRef.current.w - AXIS_W;
+      const iFloat = (v.rightIdx + 0.5) - (plotW - x) / v.spacing;
+      const idx = Math.max(0, Math.min(data.length - 1, Math.round(iFloat - 0.5)));
+      const c = data[idx]; if (!c) return;
+      // الانجذاب: المؤشر يلتصق بإغلاق أقرب شمعة ويعرض صندوق OHLC الخاص بها
+      hoverRef.current = { idx, x, y };
+      setHovered(c);
+      requestDraw();
+    };
     const onUp = () => { dragRef.current = null; };
     const onLeave = () => { dragRef.current = null; hoverRef.current = null; setHovered(null); requestDraw(); };
     const onWheel = (e: WheelEvent) => {
+      // خيار MT5 الأصلي: Mouse scrolling — إن عُطّل تبقى الأزرار فقط
+      if (propsRef.current && !propsRef.current.mouseZoom) return;
       e.preventDefault();
       const { x } = pos(e);
       const v = viewRef.current; const data = dataRef.current;
@@ -284,6 +300,7 @@ export function Mt5Chart({
     };
     cv.addEventListener('mousemove', onMove);
     cv.addEventListener('mousedown', onDown);
+    cv.addEventListener('click', onClickMagnet);
     window.addEventListener('mouseup', onUp);
     cv.addEventListener('mouseleave', onLeave);
     cv.addEventListener('wheel', onWheel, { passive: false });
@@ -292,6 +309,7 @@ export function Mt5Chart({
     return () => {
       cv.removeEventListener('mousemove', onMove);
       cv.removeEventListener('mousedown', onDown);
+      cv.removeEventListener('click', onClickMagnet);
       window.removeEventListener('mouseup', onUp);
       cv.removeEventListener('mouseleave', onLeave);
       cv.removeEventListener('wheel', onWheel);

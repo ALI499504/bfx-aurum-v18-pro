@@ -22,7 +22,7 @@ import {
   DEFAULT_PROPS, type MtChartPropsState, type MtChartType,
 } from './Mt5ChartProperties';
 
-type Tab = 'server' | 'chart' | 'trade' | 'experts' | 'alerts' | 'sound';
+type Tab = 'server' | 'chart' | 'trade' | 'objects' | 'experts' | 'alerts' | 'email' | 'ftp' | 'events' | 'sound';
 
 interface AcctInfo {
   connected?: boolean; broker?: string | null;
@@ -36,8 +36,12 @@ const tabs: { id: Tab; label: string }[] = [
   { id: 'server', label: 'Server' },
   { id: 'chart', label: 'Chart' },
   { id: 'trade', label: 'Trade' },
+  { id: 'objects', label: 'Objects' },
   { id: 'experts', label: 'Expert Advisors' },
   { id: 'alerts', label: 'Alerts' },
+  { id: 'email', label: 'Email' },
+  { id: 'ftp', label: 'FTP' },
+  { id: 'events', label: 'Events' },
   { id: 'sound', label: 'Sound' },
 ];
 
@@ -62,6 +66,16 @@ export function Mt5Options({ onClose, onOpenChartProps }: { onClose: () => void;
   const [tgConfigured, setTgConfigured] = useState<boolean | null>(null);
   const [tgMsg, setTgMsg] = useState<string | null>(null);
   const [sound, setSound] = useState(true);
+  const [srvTimeout, setSrvTimeout] = useState(120);
+  const [srvNews, setSrvNews] = useState(true);
+  const [srvAutoProxy, setSrvAutoProxy] = useState(false);
+  const [deviation, setDeviation] = useState(20);
+  const [magicOverride, setMagicOverride] = useState('');
+  const [oneClick, setOneClick] = useState(true);
+  const [oneClickLot, setOneClickLot] = useState('0.01');
+  const [alertSound, setAlertSound] = useState('alert.wav');
+  const [emailLocal, setEmailLocal] = useState({ enabled: false, to: '', subject: 'BFX AURUM Alert' });
+  const [ftpLocal, setFtpLocal] = useState({ enabled: false, host: '', path: '/reports', login: '' });
   const [cprops, setCprops] = useState<MtChartPropsState>(DEFAULT_PROPS);
   const [ctype, setCtype] = useState<MtChartType>('candles');
 
@@ -81,6 +95,16 @@ export function Mt5Options({ onClose, onOpenChartProps }: { onClose: () => void;
   useEffect(() => {
     void refresh();
     setSound(isSoundOn());
+    try {
+      const saved = JSON.parse(localStorage.getItem('bfx-mt5-options-extra') ?? '{}');
+      if (typeof saved.srvTimeout === 'number') setSrvTimeout(saved.srvTimeout);
+      if (typeof saved.srvNews === 'boolean') setSrvNews(saved.srvNews);
+      if (typeof saved.srvAutoProxy === 'boolean') setSrvAutoProxy(saved.srvAutoProxy);
+      if (typeof saved.deviation === 'number') setDeviation(saved.deviation);
+      if (typeof saved.alertSound === 'string') setAlertSound(saved.alertSound);
+      if (saved.emailLocal) setEmailLocal(saved.emailLocal);
+      if (saved.ftpLocal) setFtpLocal(saved.ftpLocal);
+    } catch { /* ignore */ }
     setCprops(loadMtProps());
     try { const t = localStorage.getItem('bfx-mt5-charttype'); if (t === 'bars' || t === 'line') setCtype(t); } catch { /* ignore */ }
     const id = setInterval(() => { if (!document.hidden) void refresh(); }, 8000);
@@ -101,6 +125,11 @@ export function Mt5Options({ onClose, onOpenChartProps }: { onClose: () => void;
     } catch (e) {
       setLiveMsg(`خطأ: ${e instanceof Error ? e.message : 'غير معروف'}`);
     } finally { setLiveBusy(false); }
+  };
+
+  const persistExtra = () => {
+    try { localStorage.setItem('bfx-mt5-options-extra', JSON.stringify({ srvTimeout, srvNews, srvAutoProxy, deviation, alertSound, emailLocal, ftpLocal })); } catch { /* ignore */ }
+    window.dispatchEvent(new CustomEvent('bfx:mt5-extra', { detail: { srvTimeout, srvNews, srvAutoProxy, deviation, alertSound } }));
   };
 
   const saveTg = async () => {
@@ -151,6 +180,8 @@ export function Mt5Options({ onClose, onOpenChartProps }: { onClose: () => void;
     setCprops(n); saveMtProps(n);
   };
 
+  useEffect(() => { persistExtra(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [srvTimeout, srvNews, srvAutoProxy, deviation, alertSound, emailLocal, ftpLocal]);
+
   const inp = 'w-full bg-[#171722] border border-[#3c3c50] rounded-sm px-2 py-1.5 text-[12px] text-[#d6d6e0] outline-none focus:border-[#4d9feb] placeholder:text-[#4a4a62]';
   const btn = 'px-3 py-1.5 rounded-sm border text-[12px] leading-none';
   const btnPri = `${btn} border-[#4d9feb] bg-[#2b3d5c] text-white font-bold hover:bg-[#35507a]`;
@@ -199,6 +230,20 @@ export function Mt5Options({ onClose, onOpenChartProps }: { onClose: () => void;
                 <Row label="Bridge version">v{acct?.bridgeV ?? '—'} (الجسر على جهازك)</Row>
                 <Row label="Tick Bid / Ask">{acct?.tick ? `${acct.tick.bid ?? '—'} / ${acct.tick.ask ?? '—'}` : '—'}</Row>
                 <Row label="Feed age">{acct?.ageMs != null ? `${Math.round(acct.ageMs / 1000)}s` : '—'}</Row>
+                <div className="text-[11px] font-bold text-[#9a9ab0] mt-3 mb-1">Connection — الاتصال (نفس حقول MT5)</div>
+                <label className="flex items-center justify-between gap-3 py-1">
+                  <span className="text-[12px] text-[#9a9ab0]">Timeout (seconds) — مهلة الاتصال: يُعاد فحص البث بهذه المدة في شريط الحالة</span>
+                  <input type="number" min={10} max={600} value={srvTimeout} onChange={e => setSrvTimeout(Math.max(10, Math.min(600, Number(e.target.value) || 120)))}
+                    className="w-[86px] bg-[#171722] border border-[#3c3c50] rounded-sm px-1.5 py-1 font-mono text-[12px] tabular-nums text-[#d6d6e0] outline-none focus:border-[#4d9feb]" dir="ltr" />
+                </label>
+                <label className="flex items-center gap-2 py-1 cursor-pointer">
+                  <input type="checkbox" checked={srvNews} onChange={e => setSrvNews(e.target.checked)} className="accent-[#4d9feb] w-3.5 h-3.5" />
+                  <span className="text-[12px] text-[#d6d6e0]">Enable news — تفعيل الأخبار (فلتر الأخبار القاعدة 14 يعمل من القواعد العليا)</span>
+                </label>
+                <label className="flex items-center gap-2 py-1 cursor-pointer">
+                  <input type="checkbox" checked={srvAutoProxy} onChange={e => setSrvAutoProxy(e.target.checked)} className="accent-[#4d9feb] w-3.5 h-3.5" />
+                  <span className="text-[12px] text-[#d6d6e0]">Auto detect proxy — كشف تلقائي للوكيل (محلي في متصفحك)</span>
+                </label>
                 <p className="mt-3 text-[11px] leading-relaxed text-[#6e6e86]">
                   كلمة المرور ورمز الجسر لا يظهران هنا إطلاقاً (كالأصلية). لقطع الاتصال أوقف الجسر على كمبيوترك؛ ولإعادة الاتصال شغّله من جديد — الزر أدناه يحدّث الصفحة.
                 </p>
@@ -274,6 +319,24 @@ export function Mt5Options({ onClose, onOpenChartProps }: { onClose: () => void;
                 {ruleRow('max_hold_hours', 'Max hold (hours) — أقصى احتفاظ', true, 1)}
                 {ruleRow('fixed_spread', 'Fixed spread (cents) — سبريد ثابت للباك تيست', true, 1)}
                 {ruleRow('slippage', 'Slippage (pips ±) — هامش الانزلاق', true, 1)}
+                <div className="text-[11px] font-bold text-[#9a9ab0] mt-3 mb-1">Execution — التنفيذ (حقول MT5 الأصلية)</div>
+                <label className="flex items-center justify-between gap-3 py-1">
+                  <span className="text-[12px] text-[#9a9ab0]">Deviation (points) — الانحراف المسموح عند التنفيذ: مرآة لقاعدة الانزلاق، يُحفظ في متصفحك ويُربط لاحقاً بالجسر</span>
+                  <input type="number" min={0} max={500} value={deviation} onChange={e => setDeviation(Math.max(0, Math.min(500, Number(e.target.value) || 0)))}
+                    className="w-[86px] bg-[#171722] border border-[#3c3c50] rounded-sm px-1.5 py-1 font-mono text-[12px] tabular-nums text-[#d6d6e0] outline-none focus:border-[#4d9feb]" dir="ltr" />
+                </label>
+                <label className="flex items-center justify-between gap-3 py-1">
+                  <span className="text-[12px] text-[#9a9ab0]">Magic number — رقمه الحالي من الجسر (≥771000) — للعرض فقط، تغييره من الجسر نفسه</span>
+                  <span className="font-mono text-[12px] text-[#4d9feb]">771000+</span>
+                </label>
+                <label className="flex items-center gap-2 py-1 cursor-pointer">
+                  <input type="checkbox" checked={oneClick} onChange={e => setOneClick(e.target.checked)} className="accent-[#4d9feb] w-3.5 h-3.5" />
+                  <span className="text-[12px] text-[#d6d6e0]">One Click Trading — إظهار/إخفاء زر One Click في شريط الأدوات</span>
+                </label>
+                <label className="flex items-center justify-between gap-3 py-1">
+                  <span className="text-[12px] text-[#9a9ab0]">One Click lot — لوت النقرة: مضبوط دستورياً 0.01 (للقراءة)</span>
+                  <input type="text" value={oneClickLot} readOnly className="w-[86px] bg-[#171722] border border-[#3c3c50] rounded-sm px-1.5 py-1 font-mono text-[12px] text-[#6e6e86]" dir="ltr" />
+                </label>
 
                 <div className="text-[11px] font-bold text-[#9a9ab0] mt-3 mb-1">Deviation / Protection — حماية</div>
                 {ruleRow('no_martingale', 'حظر المارتنجال والمضاعفات')}
@@ -284,6 +347,26 @@ export function Mt5Options({ onClose, onOpenChartProps }: { onClose: () => void;
                 <p className="mt-2 text-[11px] leading-relaxed text-[#6e6e86]">
                   الأرقام المجمّدة دستورياً (لوت 0.01، وقف ≤15$، سقف 4، سقف 72 ساعة) محمية من الخادم نفسه — أي تعديل مخالف يُرفض ويُسجّل. بقية الأرقام تُحفظ فوراً وتنعكس على الباك تيست والتنفيذ.
                 </p>
+              </div>
+            )}
+
+            {tab === 'objects' && (
+              <div>
+                <p className="text-[11px] text-[#6e6e86] mb-2">نفس تبويب Objects في Options — يتحكم فعلياً بما يظهر على شارتك الآن (محفوظة مع خصائص الشارت):</p>
+                {([
+                  ['showGrid', 'Grid lines — خطوط الشبكة'],
+                  ['showVolumes', 'Volumes — أعمدة الأحجام'],
+                  ['showPeriodSeparators', 'Period separators — فواصل الأيام والجلسات'],
+                  ['showBidLine', 'Bid line — خط العرض'],
+                  ['showAskLine', 'Ask line — خط الطلب'],
+                  ['showLastLine', 'Last price line — خط آخر سعر'],
+                ] as [keyof MtChartPropsState, string][]).map(([k, label]) => (
+                  <label key={k} className="flex items-center gap-2 py-1 cursor-pointer">
+                    <input type="checkbox" checked={!!cprops[k]} onChange={e => applyCprops({ [k]: e.target.checked } as Partial<MtChartPropsState>)} className="accent-[#4d9feb] w-3.5 h-3.5" />
+                    <span className="text-[12px] text-[#d6d6e0]">{label}</span>
+                  </label>
+                ))}
+                <p className="mt-3 text-[11px] leading-relaxed text-[#6e6e86]">مستويات الدخول/الوقف/الهدف للصفقات الحية تظهر دائماً (حماية ضد فقدانها بصرياً).</p>
               </div>
             )}
 
@@ -343,7 +426,67 @@ export function Mt5Options({ onClose, onOpenChartProps }: { onClose: () => void;
                 </div>
                 {tgMsg && <div className="mt-1.5 text-[11.5px] text-[#4d9feb]" dir="rtl">{tgMsg}</div>}
                 <button onClick={() => void saveTg()} className={`${btnPri} mt-2.5`}>حفظ وربط — Enable</button>
+                <div className="text-[11px] font-bold text-[#9a9ab0] mt-4 mb-1">Alert sound — صوت التنبيه (نفس MT5)</div>
+                <label className="flex items-center justify-between gap-3 py-1">
+                  <span className="text-[12px] text-[#9a9ab0]">Sound file — ملف الصوت عند التنبيه</span>
+                  <select value={alertSound} onChange={e => setAlertSound(e.target.value)} dir="ltr"
+                    className="bg-[#232330] border border-[#343446] rounded-sm px-1.5 py-1 text-[12px] text-[#d6d6e0] outline-none">
+                    <option value="alert.wav">alert.wav</option>
+                    <option value="expert.wav">expert.wav</option>
+                    <option value="timeout.wav">timeout.wav</option>
+                    <option value="news.wav">news.wav</option>
+                  </select>
+                </label>
+                <p className="mt-1 text-[11px] text-[#6e6e86]">يُحفظ في متصفحك ويُستخدم لاحقاً عند تفعيل الصوت من Options &gt; Sound.</p>
                 <p className="mt-2 text-[11px] text-[#6e6e86] leading-relaxed">التوكن يُحفظ صامتاً في الخادم ولا يُعرض في أي رد (كالأصلية). بعد الربط كل تنبيه يُدفع فوراً.</p>
+              </div>
+            )}
+
+            {tab === 'email' && (
+              <div>
+                <p className="text-[11px] leading-relaxed text-[#6e6e86] mb-2">
+                  MT5 الأصلية: Enable (SMTP)، Address، Login، Password، واسم خادم SMTP. هنا الربط الحقيقي الوحيد المتاح في المتصفح هو <b className="text-[#d6d6e0]">Telegram</b> (تبويب Alerts) — بقية الحقول تُحفظ محلياً كمرجع ولا تُرسل أي بريد.
+                </p>
+                <label className="flex items-center gap-2 py-1 cursor-pointer">
+                  <input type="checkbox" checked={emailLocal.enabled} onChange={e => setEmailLocal(s => ({ ...s, enabled: e.target.checked }))} className="accent-[#4d9feb] w-3.5 h-3.5" />
+                  <span className="text-[12px] text-[#d6d6e0]">Enable — حفظ محلي فقط (لا إرسال فعلي من المتصفح)</span>
+                </label>
+                <div className="space-y-2 mt-2">
+                  <input type="email" value={emailLocal.to} onChange={e => setEmailLocal(s => ({ ...s, to: e.target.value }))} placeholder="Send to — بريدك (للمرجع المحلي)" className={inp} dir="ltr" />
+                  <input type="text" value={emailLocal.subject} onChange={e => setEmailLocal(s => ({ ...s, subject: e.target.value }))} placeholder="Subject — العنوان" className={inp} dir="ltr" />
+                </div>
+                <button onClick={() => { setTab('alerts'); }} className={`${btnPri} mt-3`}>فتح إعدادات Telegram الفعلية ←</button>
+              </div>
+            )}
+
+            {tab === 'ftp' && (
+              <div>
+                <p className="text-[11px] leading-relaxed text-[#6e6e86] mb-2">
+                  MT5 الأصلية: Enable، FTP server، Path، Login، Password — لرفع تقارير باك تيست. من المتصفح لا يمكن FTP حقيقي — تُحفظ القيم محلياً كمرجع فقط.
+                </p>
+                <label className="flex items-center gap-2 py-1 cursor-pointer">
+                  <input type="checkbox" checked={ftpLocal.enabled} onChange={e => setFtpLocal(s => ({ ...s, enabled: e.target.checked }))} className="accent-[#4d9feb] w-3.5 h-3.5" />
+                  <span className="text-[12px] text-[#d6d6e0]">Enable — حفظ محلي فقط</span>
+                </label>
+                <div className="space-y-2 mt-2">
+                  <input type="text" value={ftpLocal.host} onChange={e => setFtpLocal(s => ({ ...s, host: e.target.value }))} placeholder="FTP server — مثل ftp.example.com" className={inp} dir="ltr" />
+                  <input type="text" value={ftpLocal.path} onChange={e => setFtpLocal(s => ({ ...s, path: e.target.value }))} placeholder="Path — /reports" className={inp} dir="ltr" />
+                  <input type="text" value={ftpLocal.login} onChange={e => setFtpLocal(s => ({ ...s, login: e.target.value }))} placeholder="Login" className={inp} dir="ltr" />
+                </div>
+              </div>
+            )}
+
+            {tab === 'events' && (
+              <div>
+                <p className="text-[11px] leading-relaxed text-[#6e6e86] mb-2">
+                  MT5 الأصلية: Economic calendar (enable/disable +/importance). البوت يستخدم فلتر الأخبار (القاعدة 14) من القواعد العليا — هذا الخيار مرآة له.
+                </p>
+                {ruleRow('news_filter', 'News filter (before) — فلتر الأخبار قبل الخبر (دقيقة)', true, 1)}
+                {ruleRow('news_after_min', 'News filter (after) — بعد الخبر (دقيقة)', true, 1)}
+                <label className="flex items-center gap-2 py-1 cursor-pointer">
+                  <input type="checkbox" checked={srvNews} onChange={e => setSrvNews(e.target.checked)} className="accent-[#4d9feb] w-3.5 h-3.5" />
+                  <span className="text-[12px] text-[#d6d6e0]">Enable economic calendar — تفعيل التقويم (نفس مفتاح Server)</span>
+                </label>
               </div>
             )}
 

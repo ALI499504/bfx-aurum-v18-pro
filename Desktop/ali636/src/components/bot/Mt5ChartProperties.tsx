@@ -36,6 +36,13 @@ export interface MtChartPropsState {
   leftOffset: number; // 0..3
   scaleFixMin: number; // 0 = تلقائي
   scaleFixMax: number;
+  // أعمدة مثل خصائص MT5 الحرفية — كلها فعّالة فعلاً (افتراضي MT5 مذكور)
+  oneClickTrading: boolean; // true افتراضي MT4
+  chartBackground: boolean; // false افتراضي — خلفية صورة
+  chartForeground: boolean; // true افتراضي — الرسم فوق الخلفية
+  showDescriptions: boolean; // true افتراضي — أوصاف أعلى الشارت
+  mouseZoom: boolean; // true افتراضي — عجلة الماوس للزوم
+  magnet: boolean; // magnets to candle values عند النقر على الشموع
 }
 
 export const MT5_DEFAULT_COLORS: MtChartColors = {
@@ -125,6 +132,12 @@ export const DEFAULT_PROPS: MtChartPropsState = {
   leftOffset: 0,
   scaleFixMin: 0,
   scaleFixMax: 0,
+  oneClickTrading: true,
+  chartBackground: false,
+  chartForeground: true,
+  showDescriptions: true,
+  mouseZoom: true,
+  magnet: true,
 };
 
 const LS_PROPS = 'bfx-mt5-chartprops-v1';
@@ -164,7 +177,7 @@ const COLOR_FIELDS: { key: keyof MtChartColors; label: string }[] = [
   { key: 'sellArrow', label: 'Sell arrow' },
 ];
 
-type Tab = 'common' | 'chart' | 'colors' | 'shift' | 'scale';
+type Tab = 'common' | 'chart' | 'colors' | 'objects' | 'shift' | 'scale';
 
 export function Mt5ChartProperties({
   symbol, timeframeLabel, chartType, onType, state, onChange, onClose,
@@ -231,6 +244,7 @@ export function Mt5ChartProperties({
           {tabBtn('common', 'Common')}
           {tabBtn('chart', 'Chart')}
           {tabBtn('colors', 'Colors')}
+          {tabBtn('objects', 'Objects')}
           {tabBtn('shift', 'Shift')}
           {tabBtn('scale', 'Scale')}
         </div>
@@ -285,6 +299,12 @@ export function Mt5ChartProperties({
               {chk('Bid line — خط العرض', draft.showBidLine, b => set({ showBidLine: b }))}
               {chk('Ask line — خط الطلب', draft.showAskLine, b => set({ showAskLine: b }))}
               {chk('Last price line — خط آخر سعر', draft.showLastLine, b => set({ showLastLine: b }))}
+              {chk('One Click Trading access — الوصول للتداول بنقرة (افتراضي MT4)', draft.oneClickTrading, b => set({ oneClickTrading: b }))}
+              {chk('Chart background — الخلفية (افتراضي MT4)', draft.chartBackground, b => set({ chartBackground: b }))}
+              {chk('Chart foreground — الرسم فوق الخلفية (افتراضي MT5)', draft.chartForeground, b => set({ chartForeground: b }))}
+              {chk('Show descriptions — أوصاف الرمز/الفريم (افتراضي MT5)', draft.showDescriptions, b => set({ showDescriptions: b }))}
+              {chk('Mouse scrolling — عجلة الماوس للزوم (افتراضي MT5)', draft.mouseZoom, b => set({ mouseZoom: b }))}
+              {chk('Magnetism — الانجذاب لقيم الشموع عند النقر (افتراضي MT5)', draft.magnet, b => set({ magnet: b }))}
               <label className="flex items-center justify-between gap-3 py-1">
                 <span className="text-[12px] text-[#9a9ab0]">Ask line style</span>
                 <select value={draft.askLineStyle} onChange={e => set({ askLineStyle: e.target.value as MtChartPropsState['askLineStyle'] })}
@@ -312,6 +332,22 @@ export function Mt5ChartProperties({
                   </label>
                 ))}
               </div>
+            </div>
+          )}
+
+
+          {tab === 'objects' && (
+            <div>
+              <p className="text-[11px] text-[#6e6e86] mb-2">نفس تبويب Objects في خصائص MT5 — يتحكم بما تراه على الشارت الآن:</p>
+              {chk('Grid lines — خطوط الشبكة', draft.showGrid, b => set({ showGrid: b }))}
+              {chk('Volumes — أعمدة الأحجام أسفل الشارت', draft.showVolumes, b => set({ showVolumes: b }))}
+              {chk('Period separators — فواصل الأيام والجلسات', draft.showPeriodSeparators, b => set({ showPeriodSeparators: b }))}
+              {chk('Bid line — خط العرض', draft.showBidLine, b => set({ showBidLine: b }))}
+              {chk('Ask line — خط الطلب', draft.showAskLine, b => set({ showAskLine: b }))}
+              {chk('Last price line — خط آخر سعر', draft.showLastLine, b => set({ showLastLine: b }))}
+              <p className="mt-3 text-[11px] leading-relaxed text-[#6e6e86]">
+                مستويات الدخول/الوقف/الهدف للصفقات الحية تُرسم دائماً كخطوط متقطعة بأسماء الصفقات — لا يمكن إخفاؤها (حماية ضد فقدانها بصرياً).
+              </p>
             </div>
           )}
 
