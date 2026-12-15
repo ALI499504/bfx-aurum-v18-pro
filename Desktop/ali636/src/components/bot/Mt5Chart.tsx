@@ -488,6 +488,8 @@ export function Mt5Chart({
     const { w, h, dpr } = sizeRef.current;
     if (!w || !h) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // خط صرفي: كل الإحداثيات قبل الرسم تُقرّب لأقرب بكسل مادي (شموع حادة بلا ضبابية)
+    const px = (v: number) => Math.round(v * dpr) / dpr;
 
     const plotW = Math.max(10, w - AXIS_W);
     const fullH = Math.max(10, h - TIME_H);
@@ -594,8 +596,8 @@ export function Mt5Chart({
         const gx2 = g.filled ? Math.min(plotW, t2x(g.t1) + tfMs / 1000 * 0 + tfMs * 0 + (t2x(g.t1 + tfMs) - t2x(g.t1))) : plotW;
         const gy1 = y(g.top), gy2 = y(g.bot);
         if (gx2 <= gx1 || gy2 <= gy1) continue;
-        ctx.fillStyle = g.dir === 'up' ? 'rgba(0,200,120,0.15)' : 'rgba(255,70,85,0.15)';
-        ctx.strokeStyle = g.dir === 'up' ? 'rgba(0,230,140,0.55)' : 'rgba(255,90,105,0.55)';
+        ctx.fillStyle = g.dir === 'up' ? 'rgba(0,200,120,0.09)' : 'rgba(255,70,85,0.09)';
+        ctx.strokeStyle = g.dir === 'up' ? 'rgba(0,230,140,0.45)' : 'rgba(255,90,105,0.45)';
         ctx.lineWidth = 1;
         ctx.fillRect(gx1, gy1, gx2 - gx1, gy2 - gy1);
         ctx.strokeRect(gx1 + 0.5, gy1 + 0.5, gx2 - gx1 - 1, gy2 - gy1 - 1);
@@ -629,26 +631,26 @@ export function Mt5Chart({
       }
     } else {
       // شموع يابانية (الافتراضي MT5)
-      const bw = Math.max(1, Math.floor(v.spacing * 0.62));
+      const bw = Math.max(1, Math.round(v.spacing * 0.62));
       for (let i = i0; i <= i1; i++) {
         const d = data[i]; const up = d.c >= d.o;
         const bodyCol = up ? S.bull : S.bear;
         const xx = x(i);
-        const yO = y(d.o), yC = y(d.c), yH = y(d.h), yL = y(d.l);
+        const yO = px(y(d.o)), yC = px(y(d.c)), yH = px(y(d.h)), yL = px(y(d.l));
         const top = Math.min(yO, yC), bot = Math.max(yO, yC);
         const doji = Math.abs(yO - yC) < 1;
         ctx.strokeStyle = bodyCol; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(xx, yH); ctx.lineTo(xx, yL); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(px(xx), yH); ctx.lineTo(px(xx), yL); ctx.stroke();
         ctx.fillStyle = bodyCol;
         if (doji) {
           const yy = Math.round((yO + yC) / 2) + 0.5;
-          ctx.fillRect(xx - bw / 2, yy - 0.5, bw, 1.4);
+          ctx.fillRect(px(xx - bw / 2), yy - 0.5, bw, 1.4);
         } else {
-          ctx.fillRect(xx - bw / 2, top, bw, Math.max(1, bot - top));
+          ctx.fillRect(px(xx - bw / 2), top, bw, Math.max(1, bot - top));
         }
         // ظلال داخلية خفيفة لإبراز الجسم (MT5)
-        ctx.fillStyle = 'rgba(255,255,255,0.12)';
-        if (!doji) ctx.fillRect(xx - bw / 2, top, Math.max(1, bw * 0.3), Math.max(1, bot - top));
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        if (!doji) ctx.fillRect(px(xx - bw / 2), top, Math.max(1, bw * 0.3), Math.max(1, bot - top));
       }
     }
 
@@ -867,9 +869,10 @@ export function Mt5Chart({
     if (paneH > 0) {
       const paneTop = plotH + 1;
       const paneBot = fullH - 2;
-      ctx.fillStyle = S.bg; ctx.fillRect(0, paneTop, w, fullH - paneTop);
-      ctx.strokeStyle = S.axis; ctx.lineWidth = 1;
+      ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(0, paneTop, w, fullH - paneTop);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, paneTop + 0.5); ctx.lineTo(w, paneTop + 0.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, paneBot + 0.5); ctx.lineTo(w, paneBot + 0.5); ctx.stroke();
       const ry = (v: number) => paneBot - (v / 100) * (paneBot - paneTop);
       ctx.font = FONT_LABEL; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
       ctx.strokeStyle = S.grid; ctx.setLineDash([2, 3]);
