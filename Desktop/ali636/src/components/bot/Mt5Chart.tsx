@@ -50,8 +50,8 @@ export const MT5_SCHEMES: Record<Mt5SchemeId, Mt5Scheme> = {
   green: {
     id: 'green', name: 'Green on Black',
     bg: '#000000', fg: '#c8c8c8', grid: '#282828', axis: '#3a3a3a',
-    barUp: '#00ff00', barDown: '#ff0000',
-    bull: '#00ff00', bear: '#ff0000', line: '#00ff00', vol: '#008000',
+    barUp: '#00d563', barDown: '#ff4757',
+    bull: '#00d563', bear: '#ff4757', line: '#00d563', vol: '#0a7a45',
     bid: '#c8c8c8', bidTagBg: '#b4b4b4', bidTagText: '#000000',
     cross: '#7f7f7f', crossTagBg: '#6f6f6f', crossTagText: '#ffffff',
     entry: '#4e86e0', sl: '#ff2d2d', tp: '#00e70b', struct: '#7a7a7a',
@@ -62,7 +62,7 @@ export const MT5_SCHEMES: Record<Mt5SchemeId, Mt5Scheme> = {
     id: 'yellow', name: 'Yellow on Black',
     bg: '#000000', fg: '#c8c8c8', grid: '#282828', axis: '#3a3a3a',
     barUp: '#ffff00', barDown: '#ffff00',
-    bull: '#ffff00', bear: '#ffff00', line: '#ffff00', vol: '#008000',
+    bull: '#ffd94d', bear: '#ff9f43', line: '#ffd94d', vol: '#8a6d1f',
     bid: '#c8c8c8', bidTagBg: '#b4b4b4', bidTagText: '#000000',
     cross: '#7f7f7f', crossTagBg: '#6f6f6f', crossTagText: '#ffffff',
     entry: '#4e86e0', sl: '#ff2d2d', tp: '#00e70b', struct: '#7a7a7a',
@@ -84,7 +84,7 @@ export const MT5_SCHEMES: Record<Mt5SchemeId, Mt5Scheme> = {
     id: 'colorOnWhite', name: 'Color on White',
     bg: '#ffffff', fg: '#000000', grid: '#c0c0c0', axis: '#a0a0a0',
     barUp: '#008000', barDown: '#ff0000',
-    bull: '#ffffff', bear: '#ff0000', line: '#0000ff', vol: '#008000',
+    bull: '#0a8a3c', bear: '#d92626', line: '#1a4fd6', vol: '#0a8a3c',
     bid: '#909090', bidTagBg: '#b4b4b4', bidTagText: '#000000',
     cross: '#7f7f7f', crossTagBg: '#6f6f6f', crossTagText: '#ffffff',
     entry: '#0000cc', sl: '#cc0000', tp: '#008000', struct: '#808080',
@@ -643,11 +643,13 @@ export function Mt5Chart({
         ctx.strokeStyle = bodyCol; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(px(xx), yH); ctx.lineTo(px(xx), yL); ctx.stroke();
         ctx.fillStyle = bodyCol;
+        ctx.strokeStyle = bodyCol;
         if (doji) {
           const yy = Math.round((yO + yC) / 2) + 0.5;
           ctx.fillRect(px(xx - bw / 2), yy - 0.5, bw, 1.4);
         } else {
           ctx.fillRect(px(xx - bw / 2), top, bw, Math.max(1, bot - top));
+          if (bw >= 5) ctx.strokeRect(px(xx - bw / 2) + 0.5, top + 0.5, bw - 1, Math.max(1, bot - top) - 1);
         }
         // إبراز وجه الجسم فقط عند عرض كافٍ — الشموع الصغيرة تبقى صلبة نظيفة
         if (!doji && bw >= 7) { ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(px(xx - bw / 2) + 1, top + 1, 2, Math.max(1, bot - top - 2)); }
@@ -664,20 +666,29 @@ export function Mt5Chart({
         for (let i = i0; i <= i1; i++) { const dd = Math.abs(data[i].t - sw.t); if (dd < bestD) { bestD = dd; si = i; } }
         if (si < 0) continue;
         const sx = x(si);
-        const isTopSweep = sw.dir === 'down'; // اختراق القمة ثم إغلاق هابط = سحب شرائي
+        const isTopSweep = sw.dir === 'down'; // اختراق القمة ثم إغلاق هابط = سحب شرائي (SSL)
         const sy = y(isTopSweep ? data[si].h : data[si].l);
-        const col = isTopSweep ? '#ff7a86' : '#3ddc97';
+        const col = isTopSweep ? '#ff5b6a' : '#2ee38a';
         ctx.fillStyle = col;
         ctx.beginPath();
-        if (isTopSweep) { ctx.moveTo(sx, sy - 9); ctx.lineTo(sx - 6, sy - 19); ctx.lineTo(sx + 6, sy - 19); }
-        else { ctx.moveTo(sx, sy + 9); ctx.lineTo(sx - 6, sy + 19); ctx.lineTo(sx + 6, sy + 19); }
+        if (isTopSweep) { ctx.moveTo(sx, sy - 11); ctx.lineTo(sx - 8, sy - 24); ctx.lineTo(sx + 8, sy - 24); }
+        else { ctx.moveTo(sx, sy + 11); ctx.lineTo(sx - 8, sy + 24); ctx.lineTo(sx + 8, sy + 24); }
         ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = col; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+        ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.lineWidth = 1;
         const ly = y(sw.level);
         ctx.beginPath(); ctx.moveTo(Math.max(0, sx - v.spacing * 3), ly + 0.5); ctx.lineTo(Math.min(plotW, sx + v.spacing * 3), ly + 0.5); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = col;
-        ctx.fillText(isTopSweep ? 'SSL' : 'SWEEP', sx + 8, sy + (isTopSweep ? -14 : 14));
+        ctx.globalAlpha = 1;
+        const label = isTopSweep ? 'SSL' : 'SWEEP';
+        ctx.font = '700 12px system-ui, "Segoe UI", Roboto, Arial, sans-serif';
+        const tw = ctx.measureText(label).width;
+        const bx = Math.max(2, Math.min(plotW - tw - 14, sx + 10));
+        const by = isTopSweep ? sy - 38 : sy + 22;
+        ctx.fillStyle = 'rgba(0,0,0,0.92)';
+        ctx.strokeStyle = col; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(bx, by, tw + 12, 19, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + (tw + 12) / 2, by + 10);
+        ctx.textAlign = 'left';
       }
       ctx.restore();
     }
@@ -884,15 +895,13 @@ export function Mt5Chart({
       if (rsiData?.length) {
         const t2iR = new Map<number, number>();
         data.forEach((d, i) => t2iR.set(d.t, i));
-        ctx.strokeStyle = '#c586e8'; ctx.lineWidth = 1.6; ctx.beginPath();
-        let started = false; let prevT = 0;
+        ctx.strokeStyle = '#c586e8'; ctx.lineWidth = 1.8; ctx.beginPath();
+        let started = false;
         for (const pt of rsiData) {
-          if (pt.v == null) { started = false; continue; }
-          const ii = t2iR.get(pt.t); if (ii === undefined) { started = false; continue; }
-          if (started && pt.t - prevT > tfMs * 1.6) started = false;
+          if (pt.v == null || !Number.isFinite(pt.v)) continue;
+          const ii = t2iR.get(pt.t); if (ii === undefined) continue;
           const xx = x(ii), yy = ry(Math.max(0, Math.min(100, pt.v)));
           if (!started) { ctx.moveTo(xx, yy); started = true; } else ctx.lineTo(xx, yy);
-          prevT = pt.t;
         }
         ctx.stroke();
         const lastR = [...rsiData].reverse().find(q => q.v != null)?.v;
