@@ -202,6 +202,11 @@ export function Mt5WindowFrame({ children }: { children: React.ReactNode }) {
   const [chartPropsOpen, setChartPropsOpen] = useState(false);
   const [chartPropsTab, setChartPropsTab] = useState<string | undefined>(undefined);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [ocConfirm, setOcConfirm] = useState<null | 'buy' | 'sell'>(null);
+  const [ocBusy, setOcBusy] = useState(false);
+  const [ocMsg, setOcMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const ocPendingRef = useRef<null | 'buy' | 'sell'>(null);
+  ocPendingRef.current = ocConfirm;
   const [docks, setDocks] = useState({ mw: true, nav: true, term: true, status: true, oneclick: true });
   const [cprops, setCprops] = useState<MtChartPropsState | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -285,6 +290,22 @@ export function Mt5WindowFrame({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running]);
 
+  const execOneClick = async (dir: 'buy' | 'sell') => {
+    setOcBusy(true); setOcMsg(null);
+    try {
+      const r = await fetch('/api/mt5/manual', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dir, slDistance: 10, tpDistance: 0, kind: 'market', note: 'One Click من شريط الأدوات' }),
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j?.ok) throw new Error(j?.error ?? 'فشل الإرسال');
+      setOcMsg({ ok: true, text: `تم إصدار ${dir === 'buy' ? 'شراء' : 'بيع'} @ ${j.plan?.entry?.toFixed?.(2) ?? '—'} — الوقف ${j.plan?.sl?.toFixed?.(2) ?? '—'} | سيظهر على الشارت وToolbox فور التنفيذ من الجسر` });
+      ev('bfx:manual-sent', { dir, planId: j.planId });
+    } catch (e) {
+      setOcMsg({ ok: false, text: `رفض التنفيذ: ${e instanceof Error ? e.message : 'خطأ غير معروف'}` });
+    } finally { setOcBusy(false); setOcConfirm(null); }
+  };
+
   const titleLogin = tick.login ?? '2002191205';
   const titleCompany = tick.broker ?? 'JustMarkets-Demo';
   const toolBtn = 'flex flex-col items-center justify-center gap-0.5 min-w-[52px] px-1.5 py-1 text-[#d6d6e0] rounded-sm border border-transparent hover:border-[#3c3c50] hover:bg-[#2a2a38]';
@@ -363,12 +384,12 @@ export function Mt5WindowFrame({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-1 shrink-0" dir="ltr" title="One Click Trading — أسعار حية من بث MT5 (التنفيذ من واجهة البوت)">
             <span className="text-[9px] text-[#9a9ab0] leading-tight text-center px-0.5">One<br />Click</span>
             <div className="flex items-stretch overflow-hidden border border-[#3c3c50] rounded-sm">
-              <button onClick={() => setTab('signals')} className="px-2.5 py-1 bg-[#8e1f28] hover:bg-[#a9323d] text-white leading-none">
+              <button onClick={() => setOcConfirm('sell')} disabled={ocBusy} className="px-2.5 py-1 bg-[#8e1f28] hover:bg-[#a9323d] text-white leading-none disabled:opacity-60" title="بيع ماركت فوري — وقف 10$ إجباري (قابل للتغيير من تأكيد التنفيذ)">
                 <span className="block text-[8px] opacity-80">SELL</span>
                 <span className="block font-mono font-bold text-[13px] tabular-nums">{tick.bid != null ? tick.bid.toFixed(2) : '—.—'}</span>
               </button>
               <span className="px-1.5 flex items-center bg-[#171722] font-mono text-[10px] text-[#9a9ab0] tabular-nums border-x border-[#3c3c50]">{tick.spread != null ? tick.spread.toFixed(2) : '0.30'}</span>
-              <button onClick={() => setTab('signals')} className="px-2.5 py-1 bg-[#145222] hover:bg-[#1a6b2c] text-white leading-none">
+              <button onClick={() => setOcConfirm('buy')} disabled={ocBusy} className="px-2.5 py-1 bg-[#145222] hover:bg-[#1a6b2c] text-white leading-none disabled:opacity-60" title="شراء ماركت فوري — وقف 10$ إجباري (قابل للتغيير من تأكيد التنفيذ)">
                 <span className="block text-[8px] opacity-80">BUY</span>
                 <span className="block font-mono font-bold text-[13px] tabular-nums">{tick.ask != null ? tick.ask.toFixed(2) : '—.—'}</span>
               </button>
@@ -447,6 +468,30 @@ export function Mt5WindowFrame({ children }: { children: React.ReactNode }) {
             </div>
             <button onClick={() => setAboutOpen(false)} className="mt-3 px-3 py-1.5 rounded-sm border border-[#4d9feb] bg-[#2b3d5c] text-white text-[12px] font-bold">إغلاق</button>
           </div>
+        </div>
+      )}
+
+      {ocConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
+          <div className="w-full max-w-[430px] bg-[#1e1e28] border border-[#3c3c50] shadow-[8px_8px_32px_rgba(0,0,0,0.75)] p-4" dir="rtl">
+            <div className="text-[13px] font-bold text-[#d6d6e0] mb-1">تأكيد تنفيذ {ocConfirm === 'buy' ? 'شراء' : 'بيع'} ماركت — One Click</div>
+            <div className="text-[11.5px] leading-relaxed text-[#9a9ab0]">
+              لوت <b className="font-mono" dir="ltr">0.01</b> ثابت دستورياً · وقف <b>10$</b> إجباري (سقف 15$) · بلا تأمين · سقف زمني 72 ساعة ·
+              سيظهر فوراً على الشارت (أسهم وخطوط) وفي Toolbox والتنبيهات.<br />
+              السعر الحالي: <span className="font-mono tabular-nums" dir="ltr">{ocConfirm === 'buy' ? (tick.ask?.toFixed(2) ?? '—') : (tick.bid?.toFixed(2) ?? '—')}</span>
+            </div>
+            <div className="flex gap-2 mt-3">
+              <button disabled={ocBusy} onClick={() => void execOneClick(ocConfirm)} className={`px-3 py-1.5 rounded-sm border text-white text-[12px] font-bold disabled:opacity-60 ${ocConfirm === 'buy' ? 'bg-[#145222] border-[#00c853]/60 hover:bg-[#1a6b2c]' : 'bg-[#8e1f28] border-[#ff3b46]/60 hover:bg-[#a9323d]'}`}>
+                {ocBusy ? 'جارٍ الإرسال…' : `تنفيذ ${ocConfirm === 'buy' ? 'شراء' : 'بيع'} الآن`}
+              </button>
+              <button disabled={ocBusy} onClick={() => setOcConfirm(null)} className="px-3 py-1.5 rounded-sm border border-[#343446] bg-[#171722] text-[#d6d6e0] text-[12px] hover:bg-[#2a2a38] disabled:opacity-60">إلغاء</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {ocMsg && (
+        <div onClick={() => setOcMsg(null)} className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] rounded border px-3 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.6)] text-[12px] font-bold cursor-pointer ${ocMsg.ok ? 'border-[#00c853]/50 bg-[#145222]/95 text-[#00ff88]' : 'border-[#ff3b46]/50 bg-[#8e1f28]/95 text-white'}`} dir="rtl">
+          {ocMsg.text}
         </div>
       )}
 

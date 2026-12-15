@@ -128,6 +128,12 @@ const TIME_STEPS = [60e3, 5*60e3, 15*60e3, 30*60e3, 3600e3, 2*3600e3, 3*3600e3, 
 
 interface HoverInfo { idx: number; x: number; y: number }
 
+// مدة الفريم بالمللي ثانية من تسميته — لعرض ما بعد آخر شمعة بلا فجوة وهمية
+function TF_MS_GUESS(tf?: string): number {
+  const m: Record<string, number> = { '5m': 300e3, 'M5': 300e3, '15m': 900e3, 'M15': 900e3, '30m': 1800e3, 'M30': 1800e3, '1h': 3600e3, 'H1': 3600e3, '4h': 14400e3, 'H4': 14400e3, '1d': 86400e3, 'D1': 86400e3, '1w': 604800e3, 'W1': 604800e3, '1M': 2592000e3, 'MN': 2592000e3, 'MN1': 2592000e3 };
+  return m[tf ?? ''] ?? 900e3;
+}
+
 export type MtDrawTool = 'hline' | 'vline' | 'trend' | 'rect' | 'fib' | 'text';
 export interface MtDrawObject {
   id: string; kind: MtDrawTool; color: string;
@@ -174,18 +180,20 @@ export function Mt5Chart({
   const pendingRef = useRef<{ idx: number; price: number; t: number } | null>(null);
   const lastRangeRef = useRef<{ lo: number; hi: number; plotH: number } | null>(null);
   const drawToolRef = useRef<MtDrawTool | null>(null);
+  const tfLabelRef = useRef(tfLabel);
+  useEffect(() => { tfLabelRef.current = tfLabel; }, [tfLabel]);
   useEffect(() => { drawToolRef.current = drawTool; }, [drawTool]);
 
   const S = MT5_SCHEMES[schemeId];
 
   // بيانات الرسم في refs كي لا تُعاد بناء المستمعات عند كل تيك
   const dataRef = useRef<Mt5Candle[]>([]);
-  const viewRef = useRef({ spacing: 10, rightIdx: 0 });
+  const viewRef = useRef({ spacing: 10, rightIdx: 0, rightT: 0 });
   const hoverRef = useRef<HoverInfo | null>(null);
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 });
   const rafRef = useRef(0);
   const initKeyRef = useRef<string | null>(null);
-  const dragRef = useRef<{ x: number; rightIdx: number } | null>(null);
+  const dragRef = useRef<{ x: number; rightIdx: number; rightT: number } | null>(null);
 
   useEffect(() => { setSchemeId(loadMt5Scheme()); setCtype(loadMt5Type()); setPropsState(loadMtProps()); const o = loadObjects(); setDrawObjs(o); drawObjsRef.current = o; }, []);
   // مزامنة الخصائص من أي نافذة (Options/Frame): حفظ مركزي + تطبيق
@@ -218,7 +226,7 @@ export function Mt5Chart({
       else if (a === 'redo') { const nxt = redoStackRef.current.pop(); if (nxt) { undoStackRef.current.push(drawObjsRef.current); drawObjsRef.current = nxt; setDrawObjs(nxt); storeObjects(nxt); requestDraw(); } }
     };
     const onZoom = (e: Event) => { const z = (e as CustomEvent<string>).detail; if (z === 'in') zoomIn(); else if (z === 'out') zoomOut(); else if (z === 'fit') resetView(); };
-    const onShift = (e: Event) => { const d = (e as CustomEvent<number>).detail; const v = viewRef.current; v.rightIdx = Math.max(0, Math.min(dataRef.current.length - 1 + 300, v.rightIdx + (Number(d) || 0) * 5)); requestDraw(); };
+    const onShift = (e: Event) => { const d = (e as CustomEvent<number>).detail; const v = viewRef.current; const tfMs2 = TF_MS_GUESS(tfLabelRef.current); if (!v.rightT && dataRef.current.length) v.rightT = dataRef.current[dataRef.current.length - 1].t + tfMs2 * 10; v.rightT += (Number(d) || 0) * 5 * tfMs2; requestDraw(); };
     const onSave = () => {
       const cv = canvasRef.current; if (!cv) return;
       cv.toBlob(b => {
@@ -278,6 +286,7 @@ export function Mt5Chart({
       const shiftBars = el ? Math.max(8, Math.round((el.clientWidth * 0.1) / v.spacing)) : Math.max(6, Math.round(90 / v.spacing));
       const shiftExtra = propsRef.current ? Math.round((propsRef.current.chartShift - 3) * 10) : 0;
       v.rightIdx = candles.length - 1 + shiftBars + shiftExtra;
+      v.rightT = candles[Math.min(candles.length - 1, Math.max(0, Math.floor(v.rightIdx)))].t + shiftBars * (TF_MS_GUESS(tfLabel) || 0);
     }
     requestDraw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -320,20 +329,28 @@ export function Mt5Chart({
       const data = dataRef.current; const v = viewRef.current;
       if (dragRef.current) {
         const dx = x - dragRef.current.x;
-        v.rightIdx = Math.max(0, Math.min(data.length - 1 + 200, dragRef.current.rightIdx - Math.round(dx / v.spacing)));
+        const tfMs2 = TF_MS_GUESS(tfLabelRef.current);
+        const nt = dragRef.current.rightT - (dx / v.spacing) * tfMs2;
+        v.rightT = Math.max(data.length ? data[0].t + tfMs2 * 5 : 0, Math.min((data.length ? data[data.length - 1].t : 0) + tfMs2 * 400, nt));
         hoverRef.current = null; setHovered(null);
         requestDraw(); return;
       }
       const plotW = sizeRef.current.w - AXIS_W;
-      const iFloat = (v.rightIdx + 0.5) - (plotW - x) / v.spacing;
-      const idx = Math.round(iFloat - 0.5);
+      const tfMs2 = TF_MS_GUESS(tfLabelRef.current);
+      const rightT2 = v.rightT || (data.length ? data[data.length - 1].t + tfMs2 * 10 : 0);
+      const leftT2 = rightT2 - (plotW / v.spacing) * tfMs2;
+      const tAt = leftT2 + (x / v.spacing) * tfMs2;
+      let idx = -1;
+      { let loI = 0, hiI = data.length - 1, best = Infinity;
+        while (loI <= hiI) { const mid = (loI + hiI) >> 1; const dlt = Math.abs(data[mid].t - tAt); if (dlt < best) { best = dlt; idx = mid; } if (data[mid].t < tAt) loI = mid + 1; else hiI = mid - 1; }
+        if (best > tfMs2 * 0.75) idx = -1; }
       if (idx >= 0 && idx < data.length) {
         hoverRef.current = { idx, x, y };
         setHovered(data[idx]);
       } else { hoverRef.current = null; setHovered(null); }
       requestDraw();
     };
-    const onDown = (e: MouseEvent) => { const { x } = pos(e); dragRef.current = { x, rightIdx: viewRef.current.rightIdx }; };
+    const onDown = (e: MouseEvent) => { const { x } = pos(e); dragRef.current = { x, rightIdx: viewRef.current.rightIdx, rightT: viewRef.current.rightT || (dataRef.current.length ? dataRef.current[dataRef.current.length - 1].t + TF_MS_GUESS(tfLabelRef.current) * 10 : 0) }; };
     const onClickMagnet = (e: MouseEvent) => {
       // أداة رسم نشطة؟ النقرة تُنشئ كائناً بدل الانجذاب
       const tool = drawToolRef.current;
@@ -342,8 +359,12 @@ export function Mt5Chart({
         const data = dataRef.current; const v = viewRef.current; const rng = lastRangeRef.current;
         if (data.length && rng) {
           const plotW2 = sizeRef.current.w - AXIS_W;
-          const iFloat = (v.rightIdx + 0.5) - (plotW2 - x) / v.spacing;
-          const idx = Math.max(0, Math.min(data.length - 1, Math.round(iFloat - 0.5)));
+          const tfMs2 = TF_MS_GUESS(tfLabelRef.current);
+          const rightT2 = v.rightT || (data.length ? data[data.length - 1].t + tfMs2 * 10 : 0);
+          const leftT2 = rightT2 - (plotW2 / v.spacing) * tfMs2;
+          const tAt = leftT2 + (x / v.spacing) * tfMs2;
+          let idx = 0; { let loI = 0, hiI = data.length - 1, best = Infinity;
+            while (loI <= hiI) { const mid = (loI + hiI) >> 1; const dlt = Math.abs(data[mid].t - tAt); if (dlt < best) { best = dlt; idx = mid; } if (data[mid].t < tAt) loI = mid + 1; else hiI = mid - 1; } }
           const price = rng.lo + ((rng.plotH - y) / rng.plotH) * (rng.hi - rng.lo);
           const pt = { idx, price, t: data[idx].t };
           const mk = (patch: Partial<MtDrawObject>): MtDrawObject => ({ id: `${Date.now()}-${Math.floor(Math.random() * 1e6)}`, kind: tool, color: '#4d9feb', ...patch });
@@ -361,8 +382,12 @@ export function Mt5Chart({
       const data = dataRef.current; const v = viewRef.current;
       if (!data.length) return;
       const plotW = sizeRef.current.w - AXIS_W;
-      const iFloat = (v.rightIdx + 0.5) - (plotW - x) / v.spacing;
-      const idx = Math.max(0, Math.min(data.length - 1, Math.round(iFloat - 0.5)));
+      const tfMs2 = TF_MS_GUESS(tfLabelRef.current);
+      const rightT2 = v.rightT || (data.length ? data[data.length - 1].t + tfMs2 * 10 : 0);
+      const leftT2 = rightT2 - (plotW / v.spacing) * tfMs2;
+      const tAt = leftT2 + (x / v.spacing) * tfMs2;
+      let idx = 0; { let loI = 0, hiI = data.length - 1, best = Infinity;
+        while (loI <= hiI) { const mid = (loI + hiI) >> 1; const dlt = Math.abs(data[mid].t - tAt); if (dlt < best) { best = dlt; idx = mid; } if (data[mid].t < tAt) loI = mid + 1; else hiI = mid - 1; } }
       const c = data[idx]; if (!c) return;
       // الانجذاب: المؤشر يلتصق بإغلاق أقرب شمعة ويعرض صندوق OHLC الخاص بها
       hoverRef.current = { idx, x, y };
@@ -378,11 +403,14 @@ export function Mt5Chart({
       const { x } = pos(e);
       const v = viewRef.current; const data = dataRef.current;
       const plotW = sizeRef.current.w - AXIS_W;
-      const iFloat = (v.rightIdx + 0.5) - (plotW - x) / v.spacing;
+      const tfMs2 = TF_MS_GUESS(tfLabelRef.current);
+      const rightT2 = v.rightT || (data.length ? data[data.length - 1].t + tfMs2 * 10 : 0);
+      const leftT2 = rightT2 - (plotW / v.spacing) * tfMs2;
+      const tAt = leftT2 + (x / v.spacing) * tfMs2;
       const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
       v.spacing = Math.max(2, Math.min(28, v.spacing * factor));
-      v.rightIdx = Math.round(iFloat + (plotW - x) / v.spacing - 0.5);
-      v.rightIdx = Math.max(0, Math.min(data.length - 1 + 300, v.rightIdx));
+      const leftN = tAt - (x / v.spacing) * tfMs2;
+      v.rightT = leftN + (plotW / v.spacing) * tfMs2;
       requestDraw();
     };
     const onCtx = (e: MouseEvent) => {
@@ -394,7 +422,8 @@ export function Mt5Chart({
       const el2 = wrapRef.current;
       const n = dataRef.current.length;
       const shiftBars = el2 ? Math.max(8, Math.round((el2.clientWidth * 0.1) / 10)) : 9;
-      viewRef.current = { spacing: 10, rightIdx: n - 1 + shiftBars };
+      const d2 = dataRef.current; const tfMs2 = TF_MS_GUESS(tfLabelRef.current);
+      viewRef.current = { spacing: 10, rightIdx: n - 1 + shiftBars, rightT: (d2.length ? d2[d2.length - 1].t : 0) + tfMs2 * (shiftBars + 2) };
       requestDraw();
     };
     cv.addEventListener('mousemove', onMove);
@@ -423,7 +452,8 @@ export function Mt5Chart({
   const resetView = () => {
     const n = dataRef.current.length; const el = wrapRef.current;
     const shiftBars = el ? Math.max(8, Math.round((el.clientWidth * 0.1) / 10)) : 9;
-    viewRef.current = { spacing: 10, rightIdx: n - 1 + shiftBars };
+    const d2 = dataRef.current; const tfMs2 = TF_MS_GUESS(tfLabelRef.current);
+    viewRef.current = { spacing: 10, rightIdx: n - 1 + shiftBars, rightT: (d2.length ? d2[d2.length - 1].t : 0) + tfMs2 * (shiftBars + 2) };
     requestDraw();
   };
 
@@ -452,8 +482,20 @@ export function Mt5Chart({
       return;
     }
 
-    const i1 = Math.min(data.length - 1, Math.floor(v.rightIdx));
-    const i0 = Math.max(0, i1 - Math.ceil(plotW / v.spacing) - 2);
+    // محور زمني حقيقي: كل شمعة في موضع زمنها — فجوات إغلاق السوق تظهر بلا شموع
+    const tfMs = TF_MS_GUESS(tfLabel);
+    const rightT = v.rightT && v.rightT >= data[0].t ? v.rightT : data[data.length - 1].t + tfMs * 10;
+    const leftT = rightT - (plotW / v.spacing) * tfMs;
+    const t2x = (tt: number) => ((tt - leftT) / tfMs) * v.spacing;
+    const x = (i: number) => t2x(data[i].t) + v.spacing / 2;
+    // نطاق الفهارس المرئية (بحث ثنائي على الزمن)
+    let i0 = 0, i1 = data.length - 1;
+    { let loI = 0, hiI = data.length - 1;
+      while (loI <= hiI) { const mid = (loI + hiI) >> 1; if (data[mid].t < leftT - tfMs * 2) loI = mid + 1; else { i0 = mid; hiI = mid - 1; } }
+      let lo2 = 0, hi2 = data.length - 1;
+      while (lo2 <= hi2) { const mid = (lo2 + hi2) >> 1; if (data[mid].t <= rightT) { i1 = mid; lo2 = mid + 1; } else hi2 = mid - 1; }
+    }
+    if (i1 < i0) { i1 = i0; }
 
     // نطاق السعر المرئي (+ هامش 6% مثل MT5)
     let lo = Infinity, hi = -Infinity;
@@ -463,7 +505,6 @@ export function Mt5Chart({
     const pad = (hi - lo) * 0.06; hi += pad; lo -= pad;
     lastRangeRef.current = { lo, hi, plotH };
     const y = (p: number) => plotH - ((p - lo) / (hi - lo)) * plotH;
-    const x = (i: number) => plotW - (v.rightIdx - i + 0.5) * v.spacing;
 
     // شبكة + محور أسعار (خطوات «جميلة» مثل MT5)
     const rawStep = (hi - lo) / 8;
@@ -479,20 +520,19 @@ export function Mt5Chart({
       ctx.fillText(propsRef.current?.verticalScale === 'percent' && data[i0] ? (((p - data[i0].o) / data[i0].o) * 100).toFixed(2) + '%' : p.toFixed(places(p)), plotW + 6, yy);
     }
 
-    // محور الزمن (خطوات زمنية جميلة)
-    const spanMs = Math.max(1, data[i1].t - data[i0].t);
+    // محور الزمن (خطوات زمنية جميلة على حدود زمنية حقيقية — يشمل الفجوات)
+    const spanMs = Math.max(1, rightT - leftT);
     let tStep = TIME_STEPS[TIME_STEPS.length - 1];
     for (const s of TIME_STEPS) { if (spanMs / s <= 9) { tStep = s; break; } }
-    const stepBars = Math.max(1, Math.ceil(75 / v.spacing));
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    for (let i = i0; i <= i1; i++) {
-      if (i % stepBars !== 0) continue;
-      const d = data[i];
-      const xx = Math.round(x(i)) + 0.5;
-      ctx.strokeStyle = S.grid; ctx.lineWidth = 1;
+    if (propsRef.current?.showGrid !== false) ctx.strokeStyle = S.grid; else ctx.strokeStyle = 'rgba(0,0,0,0)';
+    ctx.lineWidth = 1;
+    for (let tt = Math.ceil(leftT / tStep) * tStep; tt <= rightT; tt += tStep) {
+      const xx = Math.round(t2x(tt)) + 0.5;
+      if (xx < 0 || xx > plotW) continue;
       ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, plotH); ctx.stroke();
       ctx.fillStyle = S.fg;
-      ctx.fillText(tStep >= 86400e3 ? fmtDay(d.t) : fmtTime(d.t), xx, plotH + 5);
+      ctx.fillText(tStep >= 86400e3 ? fmtDay(tt) : fmtTime(tt), xx, plotH + 5);
     }
 
     // حقل الرسم: خط فاصل + خلفية المحور
