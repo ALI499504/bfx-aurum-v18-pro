@@ -128,6 +128,21 @@ const TIME_STEPS = [60e3, 5*60e3, 15*60e3, 30*60e3, 3600e3, 2*3600e3, 3*3600e3, 
 
 interface HoverInfo { idx: number; x: number; y: number }
 
+export type MtDrawTool = 'hline' | 'vline' | 'trend' | 'rect' | 'fib' | 'text';
+export interface MtDrawObject {
+  id: string; kind: MtDrawTool; color: string;
+  p1?: { idx: number; price: number; t: number };
+  p2?: { idx: number; price: number; t: number };
+  price?: number; // hline
+  idx?: number; // vline
+  text?: string;
+}
+const LS_OBJECTS = 'bfx-mt5-objects-v1';
+function loadObjects(): MtDrawObject[] {
+  try { const v = JSON.parse(localStorage.getItem(LS_OBJECTS) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+function storeObjects(o: MtDrawObject[]) { try { localStorage.setItem(LS_OBJECTS, JSON.stringify(o)); } catch { /* ignore */ } }
+
 export function Mt5Chart({
   candles, emaFast, emaSlow, trades, levels, tfLabel, liveCandle, showEma, bidLine, askLine, lastLine,
 }: {
@@ -151,6 +166,15 @@ export function Mt5Chart({
   const [propsState, setPropsState] = useState<MtChartPropsState | null>(null);
   const [propsOpen, setPropsOpen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
+  const [drawTool, setDrawTool] = useState<MtDrawTool | null>(null);
+  const [drawObjs, setDrawObjs] = useState<MtDrawObject[]>([]);
+  const drawObjsRef = useRef<MtDrawObject[]>([]);
+  const undoStackRef = useRef<MtDrawObject[][]>([]);
+  const redoStackRef = useRef<MtDrawObject[][]>([]);
+  const pendingRef = useRef<{ idx: number; price: number; t: number } | null>(null);
+  const lastRangeRef = useRef<{ lo: number; hi: number; plotH: number } | null>(null);
+  const drawToolRef = useRef<MtDrawTool | null>(null);
+  useEffect(() => { drawToolRef.current = drawTool; }, [drawTool]);
 
   const S = MT5_SCHEMES[schemeId];
 
@@ -163,7 +187,61 @@ export function Mt5Chart({
   const initKeyRef = useRef<string | null>(null);
   const dragRef = useRef<{ x: number; rightIdx: number } | null>(null);
 
-  useEffect(() => { setSchemeId(loadMt5Scheme()); setCtype(loadMt5Type()); setPropsState(loadMtProps()); }, []);
+  useEffect(() => { setSchemeId(loadMt5Scheme()); setCtype(loadMt5Type()); setPropsState(loadMtProps()); const o = loadObjects(); setDrawObjs(o); drawObjsRef.current = o; }, []);
+  // مزامنة الخصائص من أي نافذة (Options/Frame): حفظ مركزي + تطبيق
+  useEffect(() => {
+    const onSet = (e: Event) => {
+      const n = (e as CustomEvent<MtChartPropsState>).detail;
+      if (!n) return;
+      saveMtProps(n); setPropsState(n);
+      if ((MT5_PROP_ORDER as string[]).includes(n.scheme)) { const sid = n.scheme as Mt5SchemeId; setSchemeId(sid); saveMt5Scheme(sid); }
+    };
+    window.addEventListener('bfx:mt5-props-set', onSet);
+    return () => window.removeEventListener('bfx:mt5-props-set', onSet);
+  }, []);
+
+  const applyObjects = (next: MtDrawObject[], pushUndo = true) => {
+    if (pushUndo) { undoStackRef.current.push(drawObjsRef.current); if (undoStackRef.current.length > 50) undoStackRef.current.shift(); redoStackRef.current = []; }
+    drawObjsRef.current = next; setDrawObjs(next); storeObjects(next); requestDraw();
+  };
+
+  // أدوات الرسم + الزوم + الإزاحة + حفظ الصورة (أحداث الإطار والقوائم)
+  useEffect(() => {
+    const onDraw = (e: Event) => {
+      const a = (e as CustomEvent<string>).detail;
+      const tools: MtDrawTool[] = ['hline', 'vline', 'trend', 'rect', 'fib', 'text'];
+      if (tools.includes(a as MtDrawTool)) { setDrawTool(a as MtDrawTool); pendingRef.current = null; return; }
+      setDrawTool(null); pendingRef.current = null;
+      if (a === 'delall') applyObjects([]);
+      else if (a === 'delone') applyObjects(drawObjsRef.current.slice(0, -1));
+      else if (a === 'undo') { const prev = undoStackRef.current.pop(); if (prev) { redoStackRef.current.push(drawObjsRef.current); drawObjsRef.current = prev; setDrawObjs(prev); storeObjects(prev); requestDraw(); } }
+      else if (a === 'redo') { const nxt = redoStackRef.current.pop(); if (nxt) { undoStackRef.current.push(drawObjsRef.current); drawObjsRef.current = nxt; setDrawObjs(nxt); storeObjects(nxt); requestDraw(); } }
+    };
+    const onZoom = (e: Event) => { const z = (e as CustomEvent<string>).detail; if (z === 'in') zoomIn(); else if (z === 'out') zoomOut(); else if (z === 'fit') resetView(); };
+    const onShift = (e: Event) => { const d = (e as CustomEvent<number>).detail; const v = viewRef.current; v.rightIdx = Math.max(0, Math.min(dataRef.current.length - 1 + 300, v.rightIdx + (Number(d) || 0) * 5)); requestDraw(); };
+    const onSave = () => {
+      const cv = canvasRef.current; if (!cv) return;
+      cv.toBlob(b => {
+        if (!b) return;
+        const url = URL.createObjectURL(b);
+        const aEl = document.createElement('a');
+        aEl.href = url; aEl.download = `XAUUSD.m_${tfLabel ?? 'M15'}_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+        aEl.click(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }, 'image/png');
+    };
+    window.addEventListener('bfx:draw', onDraw);
+    window.addEventListener('bfx:zoom', onZoom);
+    window.addEventListener('bfx:shift', onShift);
+    window.addEventListener('bfx:savechart', onSave);
+    return () => {
+      window.removeEventListener('bfx:draw', onDraw);
+      window.removeEventListener('bfx:zoom', onZoom);
+      window.removeEventListener('bfx:shift', onShift);
+      window.removeEventListener('bfx:savechart', onSave);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // نوع الشارت من نافذة Options (حدث bfx:charttype) + فتح الخصائص (حدث bfx:openprops)
   useEffect(() => {
     const onTypeEv = (e: Event) => { const v = (e as CustomEvent<string>).detail; if (v === 'candles' || v === 'bars' || v === 'line') onType(v); };
@@ -257,6 +335,27 @@ export function Mt5Chart({
     };
     const onDown = (e: MouseEvent) => { const { x } = pos(e); dragRef.current = { x, rightIdx: viewRef.current.rightIdx }; };
     const onClickMagnet = (e: MouseEvent) => {
+      // أداة رسم نشطة؟ النقرة تُنشئ كائناً بدل الانجذاب
+      const tool = drawToolRef.current;
+      if (tool) {
+        const { x, y } = pos(e);
+        const data = dataRef.current; const v = viewRef.current; const rng = lastRangeRef.current;
+        if (data.length && rng) {
+          const plotW2 = sizeRef.current.w - AXIS_W;
+          const iFloat = (v.rightIdx + 0.5) - (plotW2 - x) / v.spacing;
+          const idx = Math.max(0, Math.min(data.length - 1, Math.round(iFloat - 0.5)));
+          const price = rng.lo + ((rng.plotH - y) / rng.plotH) * (rng.hi - rng.lo);
+          const pt = { idx, price, t: data[idx].t };
+          const mk = (patch: Partial<MtDrawObject>): MtDrawObject => ({ id: `${Date.now()}-${Math.floor(Math.random() * 1e6)}`, kind: tool, color: '#4d9feb', ...patch });
+          if (tool === 'hline') applyObjects([...drawObjsRef.current, mk({ price: data[idx].c })]);
+          else if (tool === 'vline') applyObjects([...drawObjsRef.current, mk({ idx })]);
+          else if (tool === 'text') { const txt = window.prompt('نص الرسم:', 'ملاحظة') ?? ''; if (txt.trim()) applyObjects([...drawObjsRef.current, mk({ p1: pt, text: txt.trim() })]); }
+          else if (!pendingRef.current) { pendingRef.current = pt; requestDraw(); return; }
+          else { const p1 = pendingRef.current; pendingRef.current = null; applyObjects([...drawObjsRef.current, mk({ p1, p2: pt })]); }
+          setDrawTool(null); drawToolRef.current = null;
+        }
+        return;
+      }
       const P = propsRef.current; if (!P?.magnet) return;
       const { x, y } = pos(e);
       const data = dataRef.current; const v = viewRef.current;
@@ -362,6 +461,7 @@ export function Mt5Chart({
     if (!Number.isFinite(lo)) return;
     if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
     const pad = (hi - lo) * 0.06; hi += pad; lo -= pad;
+    lastRangeRef.current = { lo, hi, plotH };
     const y = (p: number) => plotH - ((p - lo) / (hi - lo)) * plotH;
     const x = (i: number) => plotW - (v.rightIdx - i + 0.5) * v.spacing;
 
@@ -540,6 +640,52 @@ export function Mt5Chart({
       }
     }
 
+    // كائنات الرسم (Insert): خطوط/مستطيل/فيبوناتشي/نص — محفوظة محلياً
+    for (const o of drawObjsRef.current) {
+      ctx.save();
+      if (o.kind === 'hline' && o.price != null) {
+        const yy = Math.round(y(o.price)) + 0.5;
+        ctx.strokeStyle = o.color; ctx.lineWidth = 1; ctx.setLineDash([6, 3]);
+        ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = o.color; ctx.fillRect(plotW + 1, yy - 8, AXIS_W - 2, 16);
+        ctx.fillStyle = '#101018'; ctx.font = FONT_TAG; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(o.price.toFixed(places(o.price)), plotW + AXIS_W / 2, yy + 0.5);
+      } else if (o.kind === 'vline' && o.idx != null) {
+        const xx = Math.round(x(o.idx)) + 0.5;
+        ctx.strokeStyle = o.color; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+        ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, plotH); ctx.stroke(); ctx.setLineDash([]);
+      } else if (o.p1 && o.p2) {
+        const x1 = x(o.p1.idx), y1 = y(o.p1.price), x2 = x(o.p2.idx), y2 = y(o.p2.price);
+        if (o.kind === 'trend') {
+          ctx.strokeStyle = o.color; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        } else if (o.kind === 'rect') {
+          ctx.fillStyle = o.color + '26'; ctx.strokeStyle = o.color; ctx.lineWidth = 1;
+          ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+          ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+        } else if (o.kind === 'fib') {
+          ctx.font = FONT_LABEL; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+          for (const lv of [0, 0.382, 0.5, 0.618, 1]) {
+            const yy = y1 + (y2 - y1) * lv;
+            ctx.strokeStyle = (lv === 0 || lv === 1) ? o.color : o.color + 'b3'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(x1, yy); ctx.lineTo(x2, yy); ctx.stroke();
+            ctx.fillStyle = o.color;
+            ctx.fillText(`${lv.toFixed(3)} ${(o.p2.price + (o.p1.price - o.p2.price) * lv).toFixed(2)}`, Math.min(x1, x2) + 4, yy);
+          }
+        }
+      } else if (o.kind === 'text' && o.p1) {
+        ctx.fillStyle = o.color; ctx.font = '12px Tahoma, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+        ctx.fillText(o.text ?? '', x(o.p1.idx) + 4, y(o.p1.price) - 4);
+      }
+      ctx.restore();
+    }
+    // نقطة رسم معلّقة (النقرة الأولى من أداة بنقطتين)
+    if (pendingRef.current) {
+      const pp = pendingRef.current;
+      ctx.fillStyle = '#4d9feb';
+      ctx.beginPath(); ctx.arc(x(pp.idx), y(pp.price), 4, 0, Math.PI * 2); ctx.fill();
+    }
+
     // خط Bid اللحظي (مثل MT5: خط متقطع رفيع + بطاقة سعره على المحور)
     const bid = bidLine ?? (liveCandle && Number.isFinite(liveCandle.c) ? liveCandle.c : null);
     if (bid != null && Number.isFinite(bid)) {
@@ -609,10 +755,10 @@ export function Mt5Chart({
   }
 
   const hoverBox = useMemo(() => {
-    if (!hovered) return null;
-    const chg = hovered.c - hovered.o;
-    return { ...hovered, chg };
-  }, [hovered]);
+    const src = hovered ?? (propsState?.showDataWindow && candles.length ? candles[candles.length - 1] : null);
+    if (!src) return null;
+    return { ...src, chg: src.c - src.o };
+  }, [hovered, propsState?.showDataWindow, candles]);
 
   const typeBtn = (t: Mt5ChartType, label: string, Icon: typeof CandlestickChart) => (
     <button
@@ -632,8 +778,9 @@ export function Mt5Chart({
 
   return (
     <div className="flex flex-col h-full min-h-0" dir="ltr">
-      {/* شريط أدوات الشارت (داخل نافذة الشارت كما في MT5) */}
-      <div className="shrink-0 flex items-center gap-1 px-1.5 py-1 bg-[#f0f0f0] border-b border-[#d4d0c8] flex-wrap" dir="ltr">
+      {/* شريط أدوات الشارت (داخل نافذة الشارت كما في MT5) — يُخفى بخيار View */}
+      {propsState?.showChartToolbar !== false && (
+      <div className="shrink-0 flex items-center gap-1 px-1.5 py-1 bg-[#2a2a38] border-b border-[#343446] flex-wrap" dir="ltr">
         {typeBtn('candles', 'Candles', CandlestickChart)}
         {typeBtn('bars', 'Bars', BarChart3)}
         {typeBtn('line', 'Line', LineChart)}
@@ -654,6 +801,7 @@ export function Mt5Chart({
           عجلة = زوم · سحب = إزاحة · نقر مزدوج = Fit
         </span>
       </div>
+      )}
 
       {/* صندوق OHLC (MT5: أعلى الشارت) */}
       <div className="shrink-0 relative h-[22px] overflow-hidden" style={{ background: S.bg }}>

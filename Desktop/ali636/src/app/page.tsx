@@ -6,7 +6,7 @@
 // (شموع/أعمدة/خط حية) + صندوق طرفية سفلي (Trade/History/Journal)
 // + الشاشة الجانبية للبوت يميناً. نوافذ البوت (إعدادات/باك تست/…) تُفتح
 // كلوحة عائمة فوق الشارت — الشارت لا يختفي أبداً، والإغلاق يعيد التركيز له.
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { useBot } from '@/components/bot/store';
 import { Mt5WindowFrame } from '@/components/bot/Mt5WindowFrame';
@@ -58,6 +58,16 @@ export default function Home() {
   const isDashboard = activeTab === 'dashboard' || activeTab === 'jarvis';
   const openWindow = !isDashboard ? activeTab : null;
 
+  const [docks, setDocks] = useState({ mw: true, nav: true, term: true });
+  useEffect(() => {
+    const onDock = (e: Event) => {
+      const d = (e as CustomEvent<Record<string, boolean>>).detail ?? {};
+      setDocks(prev => ({ ...prev, ...d }));
+    };
+    window.addEventListener('bfx:dock', onDock);
+    return () => window.removeEventListener('bfx:dock', onDock);
+  }, []);
+
   useEffect(() => {
     loadSettings();
     loadLastRun();
@@ -78,7 +88,7 @@ export default function Home() {
 
       <div className="flex-1 min-h-0 flex">
         {/* مستكشف MT5 الأيسر — Navigator + Market Watch */}
-        <Mt5Navigator />
+        {(docks.nav || docks.mw) && <Mt5Navigator showNav={docks.nav} showMw={docks.mw} />}
 
         {/* مساحة العمل: الشارت الرئيسي دائم الحضور */}
         {!loaded ? (
@@ -94,7 +104,7 @@ export default function Home() {
             <div className="flex-1 min-h-0">
               <Dashboard />
             </div>
-            <Mt5TerminalBox />
+            {docks.term && <Mt5TerminalBox />}
 
             {/* نافذة البوت العائمة — فوق الشارت دون إخفائه (MT5: نافذة منفصلة) */}
             {openWindow && (

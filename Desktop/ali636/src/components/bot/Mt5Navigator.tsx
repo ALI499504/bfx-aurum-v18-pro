@@ -85,7 +85,7 @@ function NodeRow({ node, depth, tab, setTab }: { node: NavNode; depth: number; t
   );
 }
 
-export function Mt5Navigator() {
+export function Mt5Navigator({ showNav = true, showMw = true }: { showNav?: boolean; showMw?: boolean } = {}) {
   const { tab, setTab } = useBot();
   const [bid, setBid] = useState<number | null>(null);
   const [ask, setAsk] = useState<number | null>(null);
@@ -108,6 +108,7 @@ export function Mt5Navigator() {
 
   return (
     <aside className="w-[252px] shrink-0 hidden md:flex flex-col bg-[#232330] border-r border-[#343446] min-h-0" dir="ltr">
+      {showMw && (<>
       {/* Market Watch مصغر */}
       <div className="shrink-0 px-2 py-1.5 bg-[#2a2a38] text-[#d6d6e0] border-b border-[#343446] flex items-center gap-1.5">
         <TrendingUp size={13} />
@@ -123,6 +124,8 @@ export function Mt5Navigator() {
         <span />
       </div>
 
+      </>)}
+      {showNav && (<>
       {/* Navigator */}
       <div className="shrink-0 px-2 py-1.5 bg-[#2a2a38] border-b border-[#343446] flex items-center gap-1.5">
         <Radar size={13} className="text-[#4d9feb]" />
@@ -139,6 +142,7 @@ export function Mt5Navigator() {
       <div className="shrink-0 px-2 py-1 bg-[#171722] border-t border-[#343446] text-[9.5px] text-[#6e6e86] truncate">
         Navigator — نقرة تفتح القسم في مساحة العمل
       </div>
+      </>)}
     </aside>
   );
 }

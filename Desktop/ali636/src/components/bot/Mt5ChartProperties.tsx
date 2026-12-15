@@ -43,6 +43,9 @@ export interface MtChartPropsState {
   showDescriptions: boolean; // true افتراضي — أوصاف أعلى الشارت
   mouseZoom: boolean; // true افتراضي — عجلة الماوس للزوم
   magnet: boolean; // magnets to candle values عند النقر على الشموع
+  showDataWindow: boolean; // Ctrl+D — إبقاء صندوق OHLC لآخر شمعة دائماً
+  showChartToolbar: boolean; // إظهار شريط أدوات الشارت (View > Toolbars > Charts)
+  showLineStudies: boolean; // إظهار أزرار أنواع الرسم (View > Toolbars > Line Studies)
 }
 
 export const MT5_DEFAULT_COLORS: MtChartColors = {
@@ -138,6 +141,9 @@ export const DEFAULT_PROPS: MtChartPropsState = {
   showDescriptions: true,
   mouseZoom: true,
   magnet: true,
+  showDataWindow: false,
+  showChartToolbar: true,
+  showLineStudies: true,
 };
 
 const LS_PROPS = 'bfx-mt5-chartprops-v1';
@@ -180,7 +186,7 @@ const COLOR_FIELDS: { key: keyof MtChartColors; label: string }[] = [
 type Tab = 'common' | 'chart' | 'colors' | 'objects' | 'shift' | 'scale';
 
 export function Mt5ChartProperties({
-  symbol, timeframeLabel, chartType, onType, state, onChange, onClose,
+  symbol, timeframeLabel, chartType, onType, state, onChange, onClose, initialTab,
 }: {
   symbol: string;
   timeframeLabel: string;
@@ -189,8 +195,9 @@ export function Mt5ChartProperties({
   state: MtChartPropsState;
   onChange: (p: MtChartPropsState) => void;
   onClose: () => void;
+  initialTab?: string;
 }) {
-  const [tab, setTab] = useState<Tab>('chart');
+  const [tab, setTab] = useState<Tab>(() => { const v = initialTab; return v === 'common' || v === 'colors' || v === 'objects' || v === 'shift' || v === 'scale' || v === 'chart' ? v : 'chart'; });
   const [draft, setDraft] = useState<MtChartPropsState>(state);
   useEffect(() => { setDraft(state); }, [state]);
 

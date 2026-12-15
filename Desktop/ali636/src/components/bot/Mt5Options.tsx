@@ -54,9 +54,9 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-export function Mt5Options({ onClose, onOpenChartProps }: { onClose: () => void; onOpenChartProps?: () => void }) {
+export function Mt5Options({ onClose, onOpenChartProps, initialTab }: { onClose: () => void; onOpenChartProps?: () => void; initialTab?: string }) {
   const { settings, patchSettings, loaded, saveError } = useBot();
-  const [tab, setTab] = useState<Tab>('server');
+  const [tab, setTab] = useState<Tab>(() => { const v = initialTab; return v === 'chart' || v === 'trade' || v === 'objects' || v === 'experts' || v === 'alerts' || v === 'email' || v === 'ftp' || v === 'events' || v === 'sound' ? v : 'server'; });
   const [acct, setAcct] = useState<AcctInfo | null>(null);
   const [live, setLive] = useState<LiveCtl | null>(null);
   const [liveBusy, setLiveBusy] = useState(false);
