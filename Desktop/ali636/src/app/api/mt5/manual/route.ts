@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { queueManualPlan, getLiveControl } from "@/lib/server/liveOrders";
+import { queueManualPlan, queueManualClose, getLiveControl } from "@/lib/server/liveOrders";
 import { isMt5Fresh } from "@/lib/server/mt5feed";
 import { mt5Feed as feedNow } from '@/lib/server/mt5feed';
 
@@ -23,7 +23,16 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
-  if (!body || (body.dir !== 'buy' && body.dir !== 'sell')) {
+  if (!body) {
+    return NextResponse.json({ ok: false, error: "الصيغة: { dir:'buy'|'sell', slDistance:1..15 } أو { action:'close', ticket? }" }, { status: 400 });
+  }
+  // إيقاف/إغلاق الصفقات المفتوحة — يُفحص أولاً قبل أي تحقق دخول
+  if (body.action === 'close') {
+    const closed = await queueManualClose(body.ticket != null ? { ticket: Number(body.ticket) } : {});
+    if (!closed.ok) return NextResponse.json({ ok: false, error: closed.error }, { status: 409 });
+    return NextResponse.json({ ok: true, closing: closed.tickets });
+  }
+  if (body.dir !== 'buy' && body.dir !== 'sell') {
     return NextResponse.json({ ok: false, error: "الصيغة: { dir:'buy'|'sell', slDistance:1..15, tpDistance?, kind?, entry?, note? }" }, { status: 400 });
   }
   const slDistance = Number(body.slDistance);

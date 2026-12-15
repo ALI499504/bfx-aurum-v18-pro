@@ -576,11 +576,14 @@ export function Mt5Chart({
         let started = false;
         const t2i = new Map<number, number>();
         data.forEach((d, i) => t2i.set(d.t, i));
+        let prevT = 0;
         for (const p of arr) {
-          if (p.v == null) continue;
-          const i = t2i.get(p.t); if (i === undefined) continue;
+          if (p.v == null) { started = false; continue; }
+          const i = t2i.get(p.t); if (i === undefined) { started = false; continue; }
+          if (started && p.t - prevT > tfMs * 1.6) started = false;
           const xx = x(i), yy = y(p.v);
           if (!started) { ctx.moveTo(xx, yy); started = true; } else ctx.lineTo(xx, yy);
+          prevT = p.t;
         }
         ctx.stroke();
       };
@@ -632,7 +635,7 @@ export function Mt5Chart({
       }
     } else {
       // شموع يابانية (الافتراضي MT5)
-      const bw = Math.max(1, Math.round(v.spacing * 0.68));
+      const bw = Math.max(1, Math.round(v.spacing * 0.72));
       for (let i = i0; i <= i1; i++) {
         const d = data[i]; const up = d.c >= d.o;
         const bodyCol = up ? S.bull : S.bear;
@@ -640,7 +643,7 @@ export function Mt5Chart({
         const yO = px(y(d.o)), yC = px(y(d.c)), yH = px(y(d.h)), yL = px(y(d.l));
         const top = Math.min(yO, yC), bot = Math.max(yO, yC);
         const doji = Math.abs(yO - yC) < 1;
-        ctx.strokeStyle = bodyCol; ctx.lineWidth = 1;
+        ctx.strokeStyle = bodyCol; ctx.lineWidth = v.spacing >= 8 ? 1.4 : 1;
         ctx.beginPath(); ctx.moveTo(px(xx), yH); ctx.lineTo(px(xx), yL); ctx.stroke();
         ctx.fillStyle = bodyCol;
         ctx.strokeStyle = bodyCol;
@@ -689,6 +692,33 @@ export function Mt5Chart({
         ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(label, bx + (tw + 12) / 2, by + 10);
         ctx.textAlign = 'left';
+      }
+      ctx.restore();
+    }
+
+    // فجوات إغلاق السوق — تظليل رمادي خفيف بين آخر شمعة قبل الإغلاق وأولها بعده (بلا وهم شموع)
+    if (P0?.showPeriodSeparators !== false) {
+      ctx.save();
+      for (let i = i0 + 1; i <= i1; i++) {
+        const gapMs = data[i].t - data[i - 1].t;
+        if (gapMs <= tfMs * 1.5) continue;
+        const gx1 = t2x(data[i - 1].t + tfMs);
+        const gx2 = t2x(data[i].t);
+        if (gx2 <= gx1) continue;
+        const isWeekend = gapMs > 24 * 3600e3;
+        ctx.fillStyle = isWeekend ? 'rgba(255,255,255,0.055)' : 'rgba(255,255,255,0.035)';
+        ctx.fillRect(gx1, 0, gx2 - gx1, plotH);
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(gx1 + 0.5, 0); ctx.lineTo(gx1 + 0.5, plotH);
+        ctx.moveTo(gx2 + 0.5, 0); ctx.lineTo(gx2 + 0.5, plotH);
+        ctx.stroke();
+        if (gx2 - gx1 > 60) {
+          ctx.fillStyle = 'rgba(214,214,224,0.75)';
+          ctx.font = FONT_LABEL; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.fillText(isWeekend ? 'سوق مغلق' : 'فجوة', (gx1 + gx2) / 2, 6);
+          ctx.textAlign = 'left';
+        }
       }
       ctx.restore();
     }

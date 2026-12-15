@@ -150,6 +150,19 @@ export async function queueManualPlan(input: ManualOrderInput): Promise<ManualOr
   return { ok: true, planId, plan };
 }
 
+// ---------- إيقاف الصفقات المفتوحة يدوياً (زر Stop) — يمر بنفس قناة الجسر ----------
+export interface ManualCloseInput { ticket?: number }
+export async function queueManualClose(input: ManualCloseInput = {}): Promise<{ ok: boolean; tickets: number[]; error?: string }> {
+  const feed = mt5Feed();
+  const positions = feed.positions ?? [];
+  if (!positions.length) return { ok: false, tickets: [], error: 'لا توجد صفقات مفتوحة الآن' };
+  const targets = input.ticket ? positions.filter(pp => Math.round(pp.ticket) === Math.round(Number(input.ticket))) : positions;
+  if (!targets.length) return { ok: false, tickets: [], error: `التذكرة ${input.ticket} غير مفتوحة الآن` };
+  for (const pp of targets) manualCloses.set(Math.round(pp.ticket), 'إغلاق يدوي من الواجهة (Stop)');
+  ordCache.payload = null; ordCache.t = 0;
+  return { ok: true, tickets: targets.map(pp => Math.round(pp.ticket)) };
+}
+
 // ---------- بصمة الخطة في تعليق MT5 (≤31 حرفاً — مفتاح المطابقة) ----------
 function planFingerprint(planId: string): string {
   let h = 0;
@@ -185,7 +198,11 @@ export interface LivePlan {
   reason: string;
 }
 
-export interface LiveCloseCmd { ticket: number; reason: 'timestop' | 'daystop' | 'rule'; ageH?: number; profit?: number; why?: string }
+export interface LiveCloseCmd { ticket: number; reason: 'timestop' | 'daystop' | 'rule' | 'manual'; ageH?: number; profit?: number; why?: string }
+
+// طلبات إغلاق يدوي معلّقة (من زر الإيقاف) — تُحقن في الحمولة التالية للجسر ثم تُصفّر
+const gClose = globalThis as unknown as { __bfxManualCloses?: Map<number, string> };
+const manualCloses = gClose.__bfxManualCloses ?? (gClose.__bfxManualCloses = new Map<number, string>());
 
 export type ExitRuleMap = Record<'W' | 'X' | 'Y' | 'AA', { exitBuy: boolean; exitSell: boolean }>;
 
@@ -323,6 +340,24 @@ export async function buildLiveOrdersPayload(): Promise<LiveOrdersPayload> {
       exitRules,
       open: [], close, cancelAllPending: true,
       note: 'إيقاف اليوم مفعل — لا أوامر جديدة لبقية اليوم السوري',
+    };
+  }
+
+  // ---- طلبات الإغلاق اليدوي المعلّقة — أولوية قصوى (زر إيقاف الصفقة) ----
+  if (manualCloses.size) {
+    const mc: LiveCloseCmd[] = [];
+    for (const [tk, why] of [...manualCloses.entries()]) {
+      manualCloses.delete(tk);
+      mc.push({ ticket: tk, reason: 'manual', why });
+    }
+    pushAlert('live', 'طلب إغلاق يدوي: إغلاق الصفقات المفتوحة الآن', mc.map(c => `#${c.ticket}`).join('، '), `mclose:${mc.map(c => c.ticket).join('-')}:${Math.floor(now / 60000)}`);
+    return {
+      enabled: true, serverTime: now, feedFresh: fresh,
+      symbol: feed.symbol, account: feed.account ? { login: feed.account.login, server: feed.account.server, balance: feed.account.balance, equity: feed.account.equity } : null,
+      config: { lot, slCapDollars, maxConcurrent, timeStopHours, dailyLossStop: lossStop, dailyProfitStop: profitStop },
+      state: { session: null, openCount, openByStrategy, workingOrders: workingRows.length, dayPnlClosed: Math.round(dayPnlClosed * 100) / 100, floatingPnl: Math.round(floatingPnl * 100) / 100, pendingPlans: 0, canceledPending: false },
+      exitRules, open: [], close: mc, cancelAllPending: false,
+      note: 'إغلاق يدوي مطلوب من الواجهة — الجسر سينفذ فوراً',
     };
   }
 
