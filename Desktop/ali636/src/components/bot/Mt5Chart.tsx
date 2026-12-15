@@ -107,11 +107,11 @@ export function loadMt5Type(): Mt5ChartType {
 }
 export function saveMt5Type(t: Mt5ChartType) { try { localStorage.setItem(LS_TYPE, t); } catch { /* ignore */ } }
 
-const AXIS_W = 64;
-const TIME_H = 22;
-const FONT = '11px Tahoma, "Segoe UI", sans-serif';
-const FONT_TAG = 'bold 10px Tahoma, "Segoe UI", sans-serif';
-const FONT_LABEL = '10px Tahoma, "Segoe UI", sans-serif';
+const AXIS_W = 72;
+const TIME_H = 24;
+const FONT = '12px Tahoma, "Segoe UI", sans-serif';
+const FONT_TAG = 'bold 11px Tahoma, "Segoe UI", sans-serif';
+const FONT_LABEL = '11px Tahoma, "Segoe UI", sans-serif';
 
 const pad2 = (n: number) => (n < 10 ? `0${n}` : `${n}`);
 function fmtTime(t: number) { const d = new Date(t); return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; }
@@ -492,9 +492,9 @@ export function Mt5Chart({
     const px = (v: number) => Math.round(v * dpr) / dpr;
 
     const plotW = Math.max(10, w - AXIS_W);
-    const fullH = Math.max(10, h - TIME_H);
+    const fullH = Math.max(10, h - TIME_H); // سعر + RSI فقط؛ الزمن في شريط مستقل أدناه
     const P0 = propsRef.current;
-    const paneH = P0?.showRsiPane !== false ? Math.max(58, Math.round(fullH * 0.17)) : 0;
+    const paneH = P0?.showRsiPane !== false ? Math.max(64, Math.min(112, Math.round(fullH * 0.15))) : 0;
     const plotH = Math.max(30, fullH - paneH); // ارتفاع منطقة السعر (قبل نافذة RSI)
     const data = dataRef.current;
     const v = viewRef.current;
@@ -532,17 +532,17 @@ export function Mt5Chart({
     const y = (p: number) => plotH - ((p - lo) / (hi - lo)) * plotH;
 
     // شبكة + محور أسعار (خطوات «جميلة» مثل MT5)
-    const rawStep = (hi - lo) / 8;
+    const rawStep = (hi - lo) / (plotH < 260 ? 6 : 8);
     const step = niceStep(rawStep);
     ctx.font = FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     for (let p = Math.ceil(lo / step) * step; p <= hi; p += step) {
       const yy = Math.round(y(p)) + 0.5;
       if (propsRef.current?.showGrid !== false) {
-        ctx.strokeStyle = S.grid; ctx.lineWidth = 1;
+        ctx.strokeStyle = P0?.colors.grid ?? S.grid; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke();
       }
       ctx.fillStyle = S.fg;
-      ctx.fillText(propsRef.current?.verticalScale === 'percent' && data[i0] ? (((p - data[i0].o) / data[i0].o) * 100).toFixed(2) + '%' : p.toFixed(places(p)), plotW + 6, yy);
+      ctx.fillText(propsRef.current?.verticalScale === 'percent' && data[i0] ? (((p - data[i0].o) / data[i0].o) * 100).toFixed(2) + '%' : p.toFixed(places(p)), plotW + 8, yy);
     }
 
     // محور الزمن (خطوات زمنية جميلة على حدود زمنية حقيقية — يشمل الفجوات)
@@ -550,19 +550,20 @@ export function Mt5Chart({
     let tStep = TIME_STEPS[TIME_STEPS.length - 1];
     for (const s of TIME_STEPS) { if (spanMs / s <= 9) { tStep = s; break; } }
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    if (propsRef.current?.showGrid !== false) ctx.strokeStyle = S.grid; else ctx.strokeStyle = 'rgba(0,0,0,0)';
+    if (propsRef.current?.showGrid !== false) ctx.strokeStyle = P0?.colors.grid ?? S.grid; else ctx.strokeStyle = 'rgba(0,0,0,0)';
     ctx.lineWidth = 1;
     for (let tt = Math.ceil(leftT / tStep) * tStep; tt <= rightT; tt += tStep) {
       const xx = Math.round(t2x(tt)) + 0.5;
       if (xx < 0 || xx > plotW) continue;
       ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, plotH); ctx.stroke();
       ctx.fillStyle = S.fg;
-      ctx.fillText(tStep >= 86400e3 ? fmtDay(tt) : fmtTime(tt), xx, plotH + 5);
+      ctx.fillText(tStep >= 86400e3 ? fmtDay(tt) : fmtTime(tt), xx, fullH + 6);
     }
 
-    // حقل الرسم: خط فاصل + خلفية المحور
-    ctx.fillStyle = S.bg; ctx.fillRect(plotW, 0, AXIS_W, plotH);
-    ctx.strokeStyle = S.axis; ctx.lineWidth = 1;
+    // حقل الرسم: خط فاصل + خلفية المحور وشريط الزمن مستقل تماماً
+    ctx.fillStyle = S.bg; ctx.fillRect(plotW, 0, AXIS_W, fullH);
+    ctx.fillStyle = S.bg; ctx.fillRect(0, fullH, w, TIME_H);
+    ctx.strokeStyle = P0?.colors.axis ?? S.axis; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(plotW + 0.5, 0); ctx.lineTo(plotW + 0.5, plotH); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0, plotH + 0.5); ctx.lineTo(w, plotH + 0.5); ctx.stroke();
 
@@ -571,7 +572,7 @@ export function Mt5Chart({
     if (showEma || P0?.showEmaLines !== false) {
       const drawLine = (arr: { t: number; v: number | null }[], color: string) => {
         if (!arr.length) return;
-        ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.beginPath();
+        ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath();
         let started = false;
         const t2i = new Map<number, number>();
         data.forEach((d, i) => t2i.set(d.t, i));
@@ -619,7 +620,7 @@ export function Mt5Chart({
       }
       ctx.stroke();
     } else if (ctype === 'bars') {
-      const bw = Math.max(1, Math.floor(v.spacing * 0.22));
+      const bw = Math.max(1, Math.round(v.spacing * 0.28));
       for (let i = i0; i <= i1; i++) {
         const d = data[i]; const up = d.c >= d.o; const col = up ? S.barUp : S.barDown;
         const xx = x(i);
@@ -631,7 +632,7 @@ export function Mt5Chart({
       }
     } else {
       // شموع يابانية (الافتراضي MT5)
-      const bw = Math.max(1, Math.round(v.spacing * 0.62));
+      const bw = Math.max(1, Math.round(v.spacing * 0.68));
       for (let i = i0; i <= i1; i++) {
         const d = data[i]; const up = d.c >= d.o;
         const bodyCol = up ? S.bull : S.bear;
@@ -649,8 +650,8 @@ export function Mt5Chart({
           ctx.fillRect(px(xx - bw / 2), top, bw, Math.max(1, bot - top));
         }
         // ظلال داخلية خفيفة لإبراز الجسم (MT5)
-        ctx.fillStyle = 'rgba(255,255,255,0.08)';
-        if (!doji) ctx.fillRect(px(xx - bw / 2), top, Math.max(1, bw * 0.3), Math.max(1, bot - top));
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        if (!doji && bw >= 5) ctx.fillRect(px(xx - bw / 2), top, Math.max(1, Math.floor((bw - 2) / 2)), Math.max(1, bot - top));
       }
     }
 
@@ -685,7 +686,7 @@ export function Mt5Chart({
     // فواصل الفترات (Period separators) — خطوط رأسية عند تغيّر اليوم/الجلسة كـ MT5
     const P = P0;
     if (P?.showPeriodSeparators) {
-      ctx.strokeStyle = S.axis; ctx.lineWidth = 1; ctx.setLineDash([1, 3]);
+      ctx.strokeStyle = P0?.colors.axis ?? S.axis; ctx.lineWidth = 1; ctx.setLineDash([1, 3]);
       for (let i = i0 + 1; i <= i1; i++) {
         const prevD = new Date(data[i - 1].t); const curD = new Date(data[i].t);
         const dayChanged = prevD.getUTCDate() !== curD.getUTCDate();
@@ -711,7 +712,7 @@ export function Mt5Chart({
           const vh = (vv / vmax) * volH;
           ctx.globalAlpha = 0.65;
           ctx.fillStyle = up ? S.bull : S.bear;
-          ctx.fillRect(x(i) - bwv / 2, plotH - vh, bwv, vh);
+          ctx.fillRect(px(x(i) - bwv / 2), plotH - vh, bwv, vh);
           ctx.globalAlpha = 1;
         }
       }
@@ -859,9 +860,9 @@ export function Mt5Chart({
       const tw = ctx.measureText(fmtTime(tAtX) + ' ' + fmtDay(tAtX)).width;
       ctx.fillStyle = S.crossTagBg;
       const tx = Math.max(2, Math.min(plotW - tw - 10, xx - tw / 2 - 5));
-      ctx.fillRect(tx, plotH + 1, tw + 10, TIME_H - 2);
+      ctx.fillRect(tx, fullH + 1, tw + 10, TIME_H - 2);
       ctx.fillStyle = S.crossTagText;
-      ctx.fillText(`${fmtTime(tAtX)} ${fmtDay(tAtX)}`, tx + (tw + 10) / 2, plotH + TIME_H / 2 + 0.5);
+      ctx.fillText(`${fmtTime(tAtX)} ${fmtDay(tAtX)}`, tx + (tw + 10) / 2, fullH + TIME_H / 2 + 0.5);
       ctx.font = FONT_LABEL; ctx.textAlign = 'left';
     }
 
@@ -869,13 +870,13 @@ export function Mt5Chart({
     if (paneH > 0) {
       const paneTop = plotH + 1;
       const paneBot = fullH - 2;
-      ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(0, paneTop, w, fullH - paneTop);
+      ctx.fillStyle = 'rgba(255,255,255,0.045)'; ctx.fillRect(0, paneTop, w, fullH - paneTop);
       ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, paneTop + 0.5); ctx.lineTo(w, paneTop + 0.5); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, paneBot + 0.5); ctx.lineTo(w, paneBot + 0.5); ctx.stroke();
       const ry = (v: number) => paneBot - (v / 100) * (paneBot - paneTop);
       ctx.font = FONT_LABEL; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-      ctx.strokeStyle = S.grid; ctx.setLineDash([2, 3]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.setLineDash([2, 3]);
       for (const lv of [30, 50, 70]) {
         const yy = Math.round(ry(lv)) + 0.5;
         ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke();
@@ -885,7 +886,7 @@ export function Mt5Chart({
       if (rsiData?.length) {
         const t2iR = new Map<number, number>();
         data.forEach((d, i) => t2iR.set(d.t, i));
-        ctx.strokeStyle = '#c586e8'; ctx.lineWidth = 1.3; ctx.beginPath();
+        ctx.strokeStyle = '#c586e8'; ctx.lineWidth = 1.6; ctx.beginPath();
         let started = false; let prevT = 0;
         for (const pt of rsiData) {
           if (pt.v == null) { started = false; continue; }
@@ -906,7 +907,7 @@ export function Mt5Chart({
     }
 
     // إطار خارجي
-    ctx.strokeStyle = S.axis; ctx.lineWidth = 1;
+    ctx.strokeStyle = P0?.colors.axis ?? S.axis; ctx.lineWidth = 1;
     ctx.strokeRect(0.5, 0.5, plotW, plotH);
     if (paneH > 0) { ctx.strokeRect(0.5, plotH + 0.5, plotW, fullH - plotH); }
   }

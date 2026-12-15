@@ -240,7 +240,7 @@ export function Dashboard() {
           </div>
         </div>
 
-        <div className="flex-1 min-h-[300px] bg-black">
+        <div className="flex-1 min-h-[240px] min-w-0 bg-black">
           {chartData ? (
             <Mt5Chart
               tfLabel={tf}
