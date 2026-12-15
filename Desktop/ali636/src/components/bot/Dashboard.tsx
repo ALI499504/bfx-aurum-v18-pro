@@ -42,7 +42,7 @@ function dirAr(d?: string) {
   return 'عرضي ◆';
 }
 function dirCls(d?: string) {
-  return d === 'up' ? 'text-[#22711f]' : d === 'down' ? 'text-[#c0392b]' : 'text-[#8a94a6]';
+  return d === 'up' ? 'text-[#00c853]' : d === 'down' ? 'text-[#ff3b46]' : 'text-[#9a9ab0]';
 }
 
 /** لوحة انتظار البيانات الحقيقية — تظهر حين لا يكون جسر MT5 متصلاً */
@@ -91,6 +91,8 @@ export function Dashboard() {
   const [fc, setFc] = useState<ForecastData | null>(null);
   const [liveCandle, setLiveCandle] = useState<Mt5Candle | null>(null);
   const [bidLine, setBidLine] = useState<number | null>(null);
+  const [askLine, setAskLine] = useState<number | null>(null);
+  const [lastLine, setLastLine] = useState<number | null>(null);
   const [liveLevels, setLiveLevels] = useState<LiveLevel[]>([]);
   const tfRef = useRef('15m');
   const prevLiveTRef = useRef(0);
@@ -118,6 +120,8 @@ export function Dashboard() {
         const lc = on && j.last?.[cur] ? (j.last[cur] as Mt5Candle) : null;
         setLiveCandle(lc);
         setBidLine(on && typeof j.bid === 'number' ? j.bid : null);
+        setAskLine(on && typeof j.ask === 'number' ? j.ask : null);
+        setLastLine(on && typeof j.price === 'number' ? j.price : null);
         if (on && lc) {
           if (prevLiveTRef.current && lc.t > prevLiveTRef.current) setReloadKey(k => k + 1);
           prevLiveTRef.current = lc.t;
@@ -208,24 +212,24 @@ export function Dashboard() {
   const trend = fc?.structure?.trend;
 
   return (
-    <div className="h-full flex flex-col min-h-0 bg-[#ece9d8]">
-      <section className="flex-1 min-h-0 flex flex-col overflow-hidden bg-white border border-[#d4d0c8]">
+    <div className="h-full flex flex-col min-h-0 bg-[#1e1e28]">
+      <section className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#1e1e28] border border-[#343446]">
         {/* رأس نافذة الشارت — عنوان MT5 + شارة الاتصال + أزرار الفريمات */}
-        <div className="flex flex-wrap items-center gap-2 px-2 py-1 border-b border-[#d4d0c8] shrink-0 bg-[#f0f0f0]" dir="ltr">
-          <span className="text-[12px] font-bold text-[#0a246a]" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+        <div className="flex flex-wrap items-center gap-2 px-2 py-1 border-b border-[#343446] shrink-0 bg-[#232330]" dir="ltr">
+          <span className="text-[12px] font-bold text-[#4d9feb]" style={{ fontFamily: 'Tahoma, sans-serif' }}>
             XAUUSD.m,{MT5_TF[tf] ?? tf} — [Chart Window]
           </span>
           <Mt5Badge />
-          <span className={cn('text-[10px] px-1.5 py-0.5 rounded-sm border', mt5Live ? 'text-[#22711f] border-[#22711f]/40 bg-[#22711f]/10' : 'text-[#c0392b] border-[#c0392b]/40 bg-[#c0392b]/10')} style={{ fontFamily: 'Tahoma, sans-serif' }}>
+          <span className={cn('text-[10px] px-1.5 py-0.5 rounded-sm border', mt5Live ? 'text-[#00c853] border-[#00c853]/40 bg-[#00c853]/10' : 'text-[#ff3b46] border-[#ff3b46]/40 bg-[#ff3b46]/10')} style={{ fontFamily: 'Tahoma, sans-serif' }}>
             {mt5Live ? 'بث MT5 حي' : 'بانتظار الجسر'}
           </span>
-          <div className="flex gap-0 mr-auto p-0.5 rounded-sm bg-white border border-[#d4d0c8]" dir="ltr">
+          <div className="flex gap-0 mr-auto p-0.5 rounded-sm bg-[#171722] border border-[#343446]" dir="ltr">
             {TFS.map(f => (
               <button key={f} onClick={() => setTf(f)}
                 className={cn('px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition-all duration-200',
                   tf === f
-                    ? 'bg-[#316ac5] text-white border-[#316ac5] font-bold'
-                    : 'bg-[#f0f0f0] border-[#d4d0c8] text-[#333] hover:bg-[#e8f0fe]')}
+                    ? 'bg-[#2b3d5c] text-white border-[#4d9feb] font-bold'
+                    : 'bg-[#171722] border-[#343446] text-[#9a9ab0] hover:bg-[#2a2a38] hover:text-[#d6d6e0]')}
                 style={{ fontFamily: 'Tahoma, sans-serif' }} title={`الفريم ${MT5_TF[f]}`}>
                 {MT5_TF[f]}
               </button>
@@ -245,6 +249,8 @@ export function Dashboard() {
               levels={levels}
               liveCandle={liveCandle}
               bidLine={bidLine}
+              askLine={askLine}
+              lastLine={lastLine}
             />
           ) : (
             <WaitReal title="الشارت الحقيقي MT5" />
@@ -252,39 +258,39 @@ export function Dashboard() {
         </div>
 
         {/* شريط القرار السفلي — بنمط شريط حالة MT5 */}
-        <div className="shrink-0 border-t border-[#d4d0c8] bg-[#f0f0f0] px-2 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1" dir="rtl">
+        <div className="shrink-0 border-t border-[#343446] bg-[#232330] px-2 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1" dir="rtl">
           <div className="flex items-center gap-2">
-            <span className="text-[10.5px] text-[#666] font-medium">مزيج القرار:</span>
+            <span className="text-[10.5px] text-[#9a9ab0] font-medium">مزيج القرار:</span>
             <span className={cn('text-[12px] font-bold', dirCls(dir))}>{dirAr(dir)}</span>
-            <span className="text-[10.5px] font-mono text-[#0a246a] bg-[#e8f0fe] border border-[#9db9eb] rounded-sm px-1.5 py-px">{conf}%</span>
+            <span className="text-[10.5px] font-mono text-[#4d9feb] bg-[#2b3d5c] border border-[#3c3c50] rounded-sm px-1.5 py-px">{conf}%</span>
           </div>
           <div className="flex items-center gap-2 flex-1 min-w-[150px] max-w-[300px]">
             <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-red-500/30 flex">
               <div className="h-full bg-gradient-to-l from-emerald-400 to-emerald-500 transition-all duration-300 rounded-full" style={{ width: `${(pUp * 100).toFixed(1)}%` }} />
             </div>
-            <span className="text-[9.5px] font-mono text-[#666] shrink-0">{(pUp * 100).toFixed(0)}/{(100 - pUp * 100).toFixed(0)}</span>
+            <span className="text-[9.5px] font-mono text-[#9a9ab0] shrink-0">{(pUp * 100).toFixed(0)}/{(100 - pUp * 100).toFixed(0)}</span>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
             {fc?.drivers?.map(d => (
               <span key={d.label} title={d.detail}
                 className={cn('text-[9.5px] px-2 py-1 rounded-full border transition-all duration-200 font-medium',
-                  d.score > 0.08 ? 'text-[#22711f] border-[#22711f]/40 bg-[#22711f]/10'
-                    : d.score < -0.08 ? 'text-[#c0392b] border-[#c0392b]/40 bg-[#c0392b]/10'
-                      : 'text-[#555] border-[#d4d0c8] bg-white')}>
+                  d.score > 0.08 ? 'text-[#00c853] border-[#00c853]/40 bg-[#00c853]/10'
+                    : d.score < -0.08 ? 'text-[#ff3b46] border-[#ff3b46]/40 bg-[#ff3b46]/10'
+                      : 'text-[#9a9ab0] border-[#343446] bg-[#171722]')}>
                 {d.label} {d.score > 0.08 ? '▲' : d.score < -0.08 ? '▼' : '◆'}
               </span>
             ))}
-            {!fc && <span className="text-[10px] text-[#888]">جارٍ حساب مزيج القرار...</span>}
+            {!fc && <span className="text-[10px] text-[#6e6e86]">جارٍ حساب مزيج القرار...</span>}
           </div>
           <div className="flex items-center gap-3 text-[10.5px]">
-            <span className="text-[#666]">اتجاه الفريم: <b className={cn('font-semibold', dirCls(trend))}>{dirAr(trend)}</b></span>
+            <span className="text-[#9a9ab0]">اتجاه الفريم: <b className={cn('font-semibold', dirCls(trend))}>{dirAr(trend)}</b></span>
             {fc?.structure?.lastEvent && (
-              <span className="text-[#666]">
-                آخر حدث: <b className={cn('font-semibold', fc.structure.lastEvent.dir === 'up' ? 'text-[#22711f]' : 'text-[#b7791f]')}>
+              <span className="text-[#9a9ab0]">
+                آخر حدث: <b className={cn('font-semibold', fc.structure.lastEvent.dir === 'up' ? 'text-[#00c853]' : 'text-[#d9b45c]')}>
                   {fc.structure.lastEvent.type === 'BOS' ? 'BOS' : fc.structure.lastEvent.type === 'CHoCH' ? 'CHoCH' : 'سحب سيولة'}
                   {' '}{fc.structure.lastEvent.dir === 'up' ? '▲' : '▼'}
                 </b>{' '}
-                <span className="font-mono text-[#333]">{fc.structure.lastEvent.level.toFixed(2)}</span>
+                <span className="font-mono text-[#4d9feb]">{fc.structure.lastEvent.level.toFixed(2)}</span>
               </span>
             )}
           </div>

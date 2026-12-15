@@ -82,7 +82,7 @@ export default function Home() {
 
         {/* مساحة العمل: الشارت الرئيسي دائم الحضور */}
         {!loaded ? (
-          <main className="flex-1 min-w-0 min-h-0 flex items-center justify-center bg-white text-[#666] text-sm" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+          <main className="flex-1 min-w-0 min-h-0 flex items-center justify-center bg-[#171722] text-[#9a9ab0] text-sm" style={{ fontFamily: 'Tahoma, sans-serif' }}>
             جارٍ تهيئة البوت...
           </main>
         ) : activeTab === 'jarvis' ? (
@@ -99,11 +99,11 @@ export default function Home() {
             {/* نافذة البوت العائمة — فوق الشارت دون إخفائه (MT5: نافذة منفصلة) */}
             {openWindow && (
               <div
-                className="absolute inset-0 z-30 flex items-stretch justify-center p-2 sm:p-3 bg-black/25"
+                className="absolute inset-0 z-30 flex items-stretch justify-center p-2 sm:p-3 bg-black/60"
                 role="dialog" aria-modal="true" aria-label={WINDOW_TITLES[openWindow] ?? openWindow}
               >
-                <div className="flex flex-col w-full max-w-[1200px] min-h-0 bg-white border border-[#9db9eb] shadow-[8px_8px_32px_rgba(0,0,0,0.35)]">
-                  <div className="shrink-0 h-[28px] flex items-center gap-2 px-2 bg-gradient-to-r from-[#0a246a] via-[#2157c5] to-[#3d7dd8] text-white" dir="ltr">
+                <div className="flex flex-col w-full max-w-[1200px] min-h-0 bg-[#1e1e28] border border-[#3c3c50] shadow-[8px_8px_32px_rgba(0,0,0,0.7)]">
+                  <div className="shrink-0 h-[28px] flex items-center gap-2 px-2 bg-[#2a2a38] border-b border-[#3c3c50] text-white" dir="ltr">
                     <span className="text-[11.5px] font-bold truncate" style={{ fontFamily: 'Tahoma, sans-serif' }}>
                       {WINDOW_TITLES[openWindow] ?? openWindow}
                     </span>
@@ -117,7 +117,7 @@ export default function Home() {
                       </button>
                     </span>
                   </div>
-                  <div className="flex-1 min-h-0 overflow-y-auto bg-[#ece9d8]">
+                  <div className="flex-1 min-h-0 overflow-y-auto bg-[#1e1e28]">
                     <div className="max-w-[1400px] mx-auto p-3">
                       {openWindow === 'trades' && <TradesWindow />}
                       {openWindow === 'autotune' && <AutoTuneWindow />}

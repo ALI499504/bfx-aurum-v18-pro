@@ -12,7 +12,8 @@
 // البيانات: شموع حقيقية فقط من /api/chart وتيك حي من /api/mt5/tick.
 // ============================================================
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, CandlestickChart, LineChart, Minus, Plus } from 'lucide-react';
+import { BarChart3, CandlestickChart, LineChart, Minus, Plus, Settings2 } from 'lucide-react';
+import { Mt5ChartProperties, loadMtProps, saveMtProps, MT5_SCHEMES as MT5_PROP_SCHEMES, MT5_SCHEME_ORDER as MT5_PROP_ORDER, type MtChartPropsState, type MtChartType as MtPropType } from './Mt5ChartProperties';
 import { cn } from '@/lib/utils';
 
 // عدد الخانات العشرية حسب حجم السعر (XAUUSD بخانتين — MT5 يعرضها هكذا)
@@ -128,7 +129,7 @@ const TIME_STEPS = [60e3, 5*60e3, 15*60e3, 30*60e3, 3600e3, 2*3600e3, 3*3600e3, 
 interface HoverInfo { idx: number; x: number; y: number }
 
 export function Mt5Chart({
-  candles, emaFast, emaSlow, trades, levels, tfLabel, liveCandle, showEma, bidLine,
+  candles, emaFast, emaSlow, trades, levels, tfLabel, liveCandle, showEma, bidLine, askLine, lastLine,
 }: {
   candles: Mt5Candle[];
   emaFast: { t: number; v: number | null }[];
@@ -139,12 +140,17 @@ export function Mt5Chart({
   liveCandle?: Mt5Candle | null;
   showEma?: boolean;
   bidLine?: number | null;
+  askLine?: number | null;
+  lastLine?: number | null;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [schemeId, setSchemeId] = useState<Mt5SchemeId>('green');
   const [ctype, setCtype] = useState<Mt5ChartType>('candles');
   const [hovered, setHovered] = useState<Mt5Candle | null>(null);
+  const [propsState, setPropsState] = useState<MtChartPropsState | null>(null);
+  const [propsOpen, setPropsOpen] = useState(false);
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
 
   const S = MT5_SCHEMES[schemeId];
 
@@ -157,9 +163,10 @@ export function Mt5Chart({
   const initKeyRef = useRef<string | null>(null);
   const dragRef = useRef<{ x: number; rightIdx: number } | null>(null);
 
-  useEffect(() => { setSchemeId(loadMt5Scheme()); setCtype(loadMt5Type()); }, []);
-  const onScheme = (id: Mt5SchemeId) => { setSchemeId(id); saveMt5Scheme(id); };
+  useEffect(() => { setSchemeId(loadMt5Scheme()); setCtype(loadMt5Type()); setPropsState(loadMtProps()); }, []);
+  const onScheme = (id: Mt5SchemeId) => { setSchemeId(id); saveMt5Scheme(id); setPropsState(prev => { if (!prev) return prev; const n = { ...prev, scheme: id, colors: { ...MT5_PROP_SCHEMES[id].colors } }; saveMtProps(n); return n; }); };
   const onType = (t: Mt5ChartType) => { setCtype(t); saveMt5Type(t); };
+  const onPropsChange = (np: MtChartPropsState) => { setPropsState(np); saveMtProps(np); if ((MT5_PROP_ORDER as string[]).includes(np.scheme)) { const sid = np.scheme as Mt5SchemeId; setSchemeId(sid); saveMt5Scheme(sid); } };
 
   const requestDraw = () => {
     if (rafRef.current) return;
@@ -182,13 +189,14 @@ export function Mt5Chart({
       if (v.spacing < 4 || v.spacing > 14) v.spacing = 10;
       const el = wrapRef.current;
       const shiftBars = el ? Math.max(8, Math.round((el.clientWidth * 0.1) / v.spacing)) : Math.max(6, Math.round(90 / v.spacing));
-      v.rightIdx = candles.length - 1 + shiftBars;
+      const shiftExtra = propsRef.current ? Math.round((propsRef.current.chartShift - 3) * 10) : 0;
+      v.rightIdx = candles.length - 1 + shiftBars + shiftExtra;
     }
     requestDraw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candles, liveCandle, tfLabel]);
 
-  useEffect(() => { requestDraw(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [schemeId, ctype, emaFast, emaSlow, trades, levels, showEma, bidLine]);
+  useEffect(() => { requestDraw(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [schemeId, ctype, emaFast, emaSlow, trades, levels, showEma, bidLine, askLine, lastLine, propsState]);
 
   // قياس الحجم (ResizeObserver) — DPR حقيقي لحدة الشموع
   useEffect(() => {
@@ -253,6 +261,11 @@ export function Mt5Chart({
       v.rightIdx = Math.max(0, Math.min(data.length - 1 + 300, v.rightIdx));
       requestDraw();
     };
+    const onCtx = (e: MouseEvent) => {
+      e.preventDefault();
+      const r = cv.getBoundingClientRect();
+      setCtxMenu({ x: Math.min(Math.max(4, e.clientX - r.left), Math.max(4, r.width - 230)), y: Math.min(Math.max(4, e.clientY - r.top), Math.max(4, r.height - 210)) });
+    };
     const onDbl = () => {
       const el2 = wrapRef.current;
       const n = dataRef.current.length;
@@ -266,6 +279,7 @@ export function Mt5Chart({
     cv.addEventListener('mouseleave', onLeave);
     cv.addEventListener('wheel', onWheel, { passive: false });
     cv.addEventListener('dblclick', onDbl);
+    cv.addEventListener('contextmenu', onCtx);
     return () => {
       cv.removeEventListener('mousemove', onMove);
       cv.removeEventListener('mousedown', onDown);
@@ -273,6 +287,7 @@ export function Mt5Chart({
       cv.removeEventListener('mouseleave', onLeave);
       cv.removeEventListener('wheel', onWheel);
       cv.removeEventListener('dblclick', onDbl);
+      cv.removeEventListener('contextmenu', onCtx);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -285,6 +300,9 @@ export function Mt5Chart({
     viewRef.current = { spacing: 10, rightIdx: n - 1 + shiftBars };
     requestDraw();
   };
+
+  const propsRef = useRef<MtChartPropsState | null>(null);
+  useEffect(() => { propsRef.current = propsState; }, [propsState]);
 
   function draw() {
     const cv = canvasRef.current; const el = wrapRef.current;
@@ -326,10 +344,12 @@ export function Mt5Chart({
     ctx.font = FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     for (let p = Math.ceil(lo / step) * step; p <= hi; p += step) {
       const yy = Math.round(y(p)) + 0.5;
-      ctx.strokeStyle = S.grid; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke();
+      if (propsRef.current?.showGrid !== false) {
+        ctx.strokeStyle = S.grid; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke();
+      }
       ctx.fillStyle = S.fg;
-      ctx.fillText(p.toFixed(places(p)), plotW + 6, yy);
+      ctx.fillText(propsRef.current?.verticalScale === 'percent' && data[i0] ? (((p - data[i0].o) / data[i0].o) * 100).toFixed(2) + '%' : p.toFixed(places(p)), plotW + 6, yy);
     }
 
     // محور الزمن (خطوات زمنية جميلة)
@@ -419,6 +439,41 @@ export function Mt5Chart({
       }
     }
 
+    // فواصل الفترات (Period separators) — خطوط رأسية عند تغيّر اليوم/الجلسة كـ MT5
+    const P = propsRef.current;
+    if (P?.showPeriodSeparators) {
+      ctx.strokeStyle = S.axis; ctx.lineWidth = 1; ctx.setLineDash([1, 3]);
+      for (let i = i0 + 1; i <= i1; i++) {
+        const prevD = new Date(data[i - 1].t); const curD = new Date(data[i].t);
+        const dayChanged = prevD.getUTCDate() !== curD.getUTCDate();
+        const sessChanged = Math.abs(curD.getUTCHours() - prevD.getUTCHours()) >= 7;
+        if (dayChanged || sessChanged) {
+          const xx = Math.round(x(i)) + 0.5;
+          ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, plotH); ctx.stroke();
+        }
+      }
+      ctx.setLineDash([]);
+    }
+
+    // الأحجام (Volumes) — أعمدة سفلية أسفل الشارت كـ MT5
+    if (P?.showVolumes) {
+      let vmax = 0;
+      for (let i = i0; i <= i1; i++) { const vv = data[i].v ?? 0; if (vv > vmax) vmax = vv; }
+      if (vmax > 0) {
+        const volH = Math.max(24, plotH * 0.16);
+        const bwv = Math.max(1, Math.floor(v.spacing * 0.62));
+        for (let i = i0; i <= i1; i++) {
+          const d = data[i]; const vv = d.v ?? 0; if (!vv) continue;
+          const up = d.c >= d.o;
+          const vh = (vv / vmax) * volH;
+          ctx.globalAlpha = 0.65;
+          ctx.fillStyle = up ? S.bull : S.bear;
+          ctx.fillRect(x(i) - bwv / 2, plotH - vh, bwv, vh);
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
     // مستويات الصفقات/الهيكل (Entry/SL/TP) — خطوط متقطعة ببطاقات يسار كما في MT5
     ctx.font = FONT_LABEL; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     for (const lv of levels) {
@@ -474,6 +529,26 @@ export function Mt5Chart({
         ctx.fillText(bid.toFixed(places(bid)), plotW + AXIS_W / 2, yy + 0.5);
         ctx.font = FONT_LABEL; ctx.textAlign = 'left';
       }
+    }
+    // خطوط Ask / Last (اختيارية من خصائص MT5) — بطاقات ملوّنة على المحور
+    const drawPriceTag = (price: number | null | undefined, color: string, dashed: number[]) => {
+      if (price == null || !Number.isFinite(price)) return;
+      const yy = Math.round(y(price)) + 0.5;
+      if (yy < 0 || yy > plotH) return;
+      ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.setLineDash(dashed);
+      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = color;
+      ctx.fillRect(plotW + 1, yy - 9, AXIS_W - 2, 18);
+      ctx.fillStyle = '#101018'; ctx.font = FONT_TAG; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(price.toFixed(places(price)), plotW + AXIS_W / 2, yy + 0.5);
+      ctx.font = FONT_LABEL; ctx.textAlign = 'left';
+    };
+    if (propsRef.current?.showAskLine) {
+      const st = propsRef.current.askLineStyle;
+      drawPriceTag(askLine, propsRef.current.colors.ask, st === 'solid' ? [] : st === 'dashed' ? [6, 4] : [2, 3]);
+    }
+    if (propsRef.current?.showLastLine) {
+      drawPriceTag(lastLine ?? (data.length ? data[data.length - 1].c : null), propsRef.current.colors.last, [2, 2]);
     }
 
     // Crosshair: خطان متقاطعان + بطاقتا سعر وزمن
@@ -547,7 +622,8 @@ export function Mt5Chart({
             {MT5_SCHEME_ORDER.map(id => <option key={id} value={id}>{MT5_SCHEMES[id].name}</option>)}
           </select>
         </label>
-        <span className="mr-auto text-[10px] text-[#888] hidden lg:inline">
+        <button onClick={() => setPropsOpen(true)} title="خصائص الشارت — Chart Properties (F7 مثل MT5)" className="flex items-center gap-1 px-1.5 py-1 rounded-sm border border-[#343446] bg-[#171722] hover:bg-[#2a2a38] text-[#9a9ab0] text-[10px] leading-none"><Settings2 size={13} /> <span className="hidden sm:inline">Properties</span></button>
+        <span className="mr-auto text-[10px] text-[#6e6e86] hidden lg:inline">
           عجلة = زوم · سحب = إزاحة · نقر مزدوج = Fit
         </span>
       </div>
@@ -572,9 +648,35 @@ export function Mt5Chart({
       </div>
 
       {/* مساحة الرسم */}
-      <div ref={wrapRef} className="flex-1 min-h-0 relative overflow-hidden" style={{ background: S.bg, cursor: 'crosshair' }}>
+      <div ref={wrapRef} className="flex-1 min-h-0 relative overflow-hidden" style={{ background: S.bg, cursor: 'crosshair' }} onClick={() => setCtxMenu(null)}>
         <canvas ref={canvasRef} className="block" />
+        {ctxMenu && (
+          <div className="absolute z-30 min-w-[220px] bg-[#232330] border border-[#3c3c50] shadow-[4px_4px_16px_rgba(0,0,0,0.65)] py-1" style={{ left: ctxMenu.x, top: ctxMenu.y }} dir="ltr" onClick={e => e.stopPropagation()}>
+            {[
+              { label: 'Properties — خصائص الشارت  F7', fn: () => { setCtxMenu(null); setPropsOpen(true); } },
+              { label: 'Refresh — تحديث', fn: () => { setCtxMenu(null); requestDraw(); } },
+              { label: ctype === 'candles' ? 'Bars — أعمدة' : 'Candlesticks — شموع', fn: () => { setCtxMenu(null); onType(ctype === 'candles' ? 'bars' : 'candles'); } },
+              { label: ctype === 'line' ? 'Candlesticks — شموع' : 'Line Chart — خط', fn: () => { setCtxMenu(null); onType(ctype === 'line' ? 'candles' : 'line'); } },
+              { label: propsState?.showVolumes ? 'Volumes: ON — الأحجام' : 'Volumes: OFF — الأحجام', fn: () => { setCtxMenu(null); setPropsState(prev => { const n = { ...(prev ?? loadMtProps()), showVolumes: !(prev?.showVolumes ?? false) }; saveMtProps(n); return n; }); } },
+              { label: 'Auto Scale — مقياس تلقائي', fn: () => { setCtxMenu(null); setPropsState(prev => { const n = { ...(prev ?? loadMtProps()), verticalScale: 'auto' as const }; saveMtProps(n); return n; }); } },
+            ].map(it => (
+              <button key={it.label} onClick={it.fn} className="w-full text-left px-3 py-1.5 text-[11.5px] text-[#d6d6e0] hover:bg-[#2b3d5c] hover:text-white">{it.label}</button>
+            ))}
+          </div>
+        )}
       </div>
+
+      {propsOpen && propsState && (
+        <Mt5ChartProperties
+          symbol="XAUUSD.m"
+          timeframeLabel={tfLabel ?? 'M15'}
+          chartType={ctype as MtPropType}
+          onType={t => onType(t as Mt5ChartType)}
+          state={propsState}
+          onChange={onPropsChange}
+          onClose={() => setPropsOpen(false)}
+        />
+      )}
     </div>
   );
 }
