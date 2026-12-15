@@ -7,7 +7,7 @@
 // نبضة /api/mt5/tick كل 700ms لخط Bid والشمعة الجارية.
 import { useEffect, useRef, useState } from 'react';
 import { useBot } from './store';
-import { Mt5Chart, type Mt5Candle, type Mt5Level, type Mt5TradeMark } from './Mt5Chart';
+import { Mt5Chart, type Mt5Candle, type Mt5Level, type Mt5TradeMark, type Mt5Gap, type Mt5Sweep } from './Mt5Chart';
 import { Mt5Badge } from './Mt5Badge';
 import { cn } from '@/lib/utils';
 
@@ -87,6 +87,9 @@ export function Dashboard() {
     candles: ChartCandle[];
     emaFast: { t: number; v: number | null }[];
     emaSlow: { t: number; v: number | null }[];
+    rsi?: { t: number; v: number | null }[];
+    gaps?: Mt5Gap[];
+    sweeps?: Mt5Sweep[];
   } | null>(null);
   const [fc, setFc] = useState<ForecastData | null>(null);
   const [liveCandle, setLiveCandle] = useState<Mt5Candle | null>(null);
@@ -245,7 +248,10 @@ export function Dashboard() {
               emaFast={chartData.emaFast}
               emaSlow={chartData.emaSlow}
               trades={tradeMarks}
-              showEma={false}
+              showEma
+              rsiData={chartData.rsi ?? []}
+              gaps={chartData.gaps ?? []}
+              sweeps={chartData.sweeps ?? []}
               levels={levels}
               liveCandle={liveCandle}
               bidLine={bidLine}

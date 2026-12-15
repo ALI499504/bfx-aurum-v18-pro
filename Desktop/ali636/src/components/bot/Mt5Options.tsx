@@ -379,6 +379,10 @@ export function Mt5Options({ onClose, onOpenChartProps, initialTab }: { onClose:
                   ['showBidLine', 'Bid line — خط العرض'],
                   ['showAskLine', 'Ask line — خط الطلب'],
                   ['showLastLine', 'Last price line — خط آخر سعر'],
+                  ['showEmaLines', 'EMA 20/90 — خطوط المتوسطات'],
+                  ['showRsiPane', 'RSI pane — نافذة RSI'],
+                  ['showFvgGaps', 'Hidden gaps FVG — الفجوات المخفية'],
+                  ['showSweeps', 'Liquidity sweeps — سحب السيولة'],
                 ] as [keyof MtChartPropsState, string][]).map(([k, label]) => (
                   <label key={k} className="flex items-center gap-2 py-1 cursor-pointer">
                     <input type="checkbox" checked={!!cprops[k]} onChange={e => applyCprops({ [k]: e.target.checked } as Partial<MtChartPropsState>)} className="accent-[#4d9feb] w-3.5 h-3.5" />

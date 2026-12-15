@@ -46,6 +46,10 @@ export interface MtChartPropsState {
   showDataWindow: boolean; // Ctrl+D — إبقاء صندوق OHLC لآخر شمعة دائماً
   showChartToolbar: boolean; // إظهار شريط أدوات الشارت (View > Toolbars > Charts)
   showLineStudies: boolean; // إظهار أزرار أنواع الرسم (View > Toolbars > Line Studies)
+  showEmaLines: boolean; // EMA 20/90 على الشموع (افتراضي MT5 للبوت: مفعّل)
+  showRsiPane: boolean; // نافذة RSI أسفل الشارت
+  showFvgGaps: boolean; // فجوات FVG المخفية (Fair Value Gaps)
+  showSweeps: boolean; // سحب السيولة (Liquidity sweeps)
 }
 
 export const MT5_DEFAULT_COLORS: MtChartColors = {
@@ -144,6 +148,10 @@ export const DEFAULT_PROPS: MtChartPropsState = {
   showDataWindow: false,
   showChartToolbar: true,
   showLineStudies: true,
+  showEmaLines: true,
+  showRsiPane: true,
+  showFvgGaps: true,
+  showSweeps: true,
 };
 
 const LS_PROPS = 'bfx-mt5-chartprops-v1';
@@ -302,6 +310,10 @@ export function Mt5ChartProperties({
               <div className="text-[11px] font-bold text-[#9a9ab0] mb-1">Show — إظهار</div>
               {chk('Grid — الشبكة', draft.showGrid, b => set({ showGrid: b }))}
               {chk('Volumes — الأحجام', draft.showVolumes, b => set({ showVolumes: b }))}
+              {chk('EMA 20/90 — خطوط المتوسطات على الشموع', draft.showEmaLines, b => set({ showEmaLines: b }))}
+              {chk('RSI (14) — نافذة المؤشر أسفل الشارت', draft.showRsiPane, b => set({ showRsiPane: b }))}
+              {chk('Hidden gaps FVG — الفجوات السعرية المخفية', draft.showFvgGaps, b => set({ showFvgGaps: b }))}
+              {chk('Liquidity sweeps — سحب السيولة', draft.showSweeps, b => set({ showSweeps: b }))}
               {chk('Period separators — فواصل الجلسات/الأيام', draft.showPeriodSeparators, b => set({ showPeriodSeparators: b }))}
               {chk('Bid line — خط العرض', draft.showBidLine, b => set({ showBidLine: b }))}
               {chk('Ask line — خط الطلب', draft.showAskLine, b => set({ showAskLine: b }))}
@@ -348,6 +360,10 @@ export function Mt5ChartProperties({
               <p className="text-[11px] text-[#6e6e86] mb-2">نفس تبويب Objects في خصائص MT5 — يتحكم بما تراه على الشارت الآن:</p>
               {chk('Grid lines — خطوط الشبكة', draft.showGrid, b => set({ showGrid: b }))}
               {chk('Volumes — أعمدة الأحجام أسفل الشارت', draft.showVolumes, b => set({ showVolumes: b }))}
+              {chk('EMA 20/90 — خطوط المتوسطات', draft.showEmaLines, b => set({ showEmaLines: b }))}
+              {chk('RSI pane — نافذة RSI', draft.showRsiPane, b => set({ showRsiPane: b }))}
+              {chk('FVG gaps — الفجوات المخفية', draft.showFvgGaps, b => set({ showFvgGaps: b }))}
+              {chk('Liquidity sweeps — سحب السيولة', draft.showSweeps, b => set({ showSweeps: b }))}
               {chk('Period separators — فواصل الأيام والجلسات', draft.showPeriodSeparators, b => set({ showPeriodSeparators: b }))}
               {chk('Bid line — خط العرض', draft.showBidLine, b => set({ showBidLine: b }))}
               {chk('Ask line — خط الطلب', draft.showAskLine, b => set({ showAskLine: b }))}

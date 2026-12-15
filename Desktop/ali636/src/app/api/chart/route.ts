@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getLiveCandles, getClockSkewMs, isMt5Fresh, mt5Feed } from '@/lib/server/mt5feed';
 import { TF_MS, TF } from '@/lib/engine/types';
-import { emaSeries } from '@/lib/engine/indicators';
+import { emaSeries, rsiSeries, hasFVG, isImpulsive, atr } from '@/lib/engine/indicators';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +38,36 @@ export async function GET(req: NextRequest) {
 
   const emaFast = emaSeries(slice, 20);
   const emaSlow = emaSeries(slice, 90);
+  const rsi = rsiSeries(slice, 14);
+  // فجوات FVG حقيقية (ثلاث شموع — لا لمس) على الشريحة الكاملة: حدّان + زمنا البدء/الإغلاق
+  const atrArr = atr(slice, 14);
+  type Fvg = { dir: 'up' | 'down'; top: number; bot: number; t0: number; t1: number; filled: boolean };
+  const fvgAll: Fvg[] = [];
+  for (let i = 2; i < slice.length; i++) {
+    const c1 = slice[i - 2], c2 = slice[i - 1], c3 = slice[i];
+    if (hasFVG(c1, c2, c3, 'up')) {
+      const top = c3.l, bot = c1.h;
+      let filled = false, t1 = slice[slice.length - 1].t;
+      for (let j = i + 1; j < slice.length; j++) { if (slice[j].l <= bot) { filled = true; t1 = slice[j].t; break; } }
+      fvgAll.push({ dir: 'up', top, bot, t0: c1.t, t1, filled });
+    } else if (hasFVG(c1, c2, c3, 'down')) {
+      const top = c1.l, bot = c3.h;
+      let filled = false, t1 = slice[slice.length - 1].t;
+      for (let j = i + 1; j < slice.length; j++) { if (slice[j].h >= top) { filled = true; t1 = slice[j].t; break; } }
+      fvgAll.push({ dir: 'down', top, bot, t0: c1.t, t1, filled });
+    }
+  }
+  // سحب سيولة ظاهر: اختراق قمة/قاع سابق ثم إغلاق عكسي (نفس تعريف المحرك liquidity_sweep)
+  type Sweep = { dir: 'up' | 'down'; level: number; t: number };
+  const sweeps: Sweep[] = [];
+  for (let i = 2; i < slice.length; i++) {
+    const win = slice.slice(Math.max(0, i - 40), i);
+    const hiLvl = Math.max(...win.map(c => c.h));
+    const loLvl = Math.min(...win.map(c => c.l));
+    if (slice[i].h > hiLvl && slice[i].c < hiLvl) sweeps.push({ dir: 'down', level: hiLvl, t: slice[i].t });
+    else if (slice[i].l < loLvl && slice[i].c > loLvl) sweeps.push({ dir: 'up', level: loLvl, t: slice[i].t });
+  }
+  void isImpulsive; void atrArr;
 
   return NextResponse.json({
     tf,
@@ -49,6 +79,9 @@ export async function GET(req: NextRequest) {
     candles: slice,
     emaFast: emaFast.map((v, i) => ({ t: slice[i].t, v: Number.isFinite(v) ? v : null })),
     emaSlow: emaSlow.map((v, i) => ({ t: slice[i].t, v: Number.isFinite(v) ? v : null })),
+    rsi: rsi.map((v, i) => ({ t: slice[i].t, v: Number.isFinite(v) ? v : null })),
+    gaps: fvgAll.slice(-40),
+    sweeps: sweeps.slice(-40),
     lastT: arr[arr.length - 1].t,
   });
 }
