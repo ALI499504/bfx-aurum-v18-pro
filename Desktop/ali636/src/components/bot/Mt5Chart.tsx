@@ -1,0 +1,580 @@
+'use client';
+
+// ============================================================
+// شارت MetaTrader 5 — نسخ طبق الأصل (Canvas):
+// - أنواع المخطط: شموع يابانية Candlesticks / أعمدة Bars / خط Line
+// - شبكة Grid + محور أسعار يمين + محور زمن أسفل (بتوقيت UTC للمتصفح)
+// - خط Bid اللحظي + بطاقة سعره على المحور (متحرك مع التيك)
+// - Crosshair ببطاقتي سعر/زمن + صندوق OHLC أعلى الشارت (مثل MT5 تماماً)
+// - زوم بالعجلة/الأزرار + سحب/بان بالماوس + إزاحة يمين Chart Shift
+// - مستويات الصفقات (دخول/وقف/هدف) + أسهم الدخول/الخروج
+// - مخططات الألوان الرسمية الأربعة (نفس GoldChart) محفوظة محلياً
+// البيانات: شموع حقيقية فقط من /api/chart وتيك حي من /api/mt5/tick.
+// ============================================================
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BarChart3, CandlestickChart, LineChart, Minus, Plus } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+// عدد الخانات العشرية حسب حجم السعر (XAUUSD بخانتين — MT5 يعرضها هكذا)
+function places(p: number): number {
+  const a = Math.abs(p);
+  if (a >= 1000) return 2;
+  if (a >= 100) return 2;
+  if (a >= 1) return 2;
+  if (a >= 0.1) return 4;
+  return 5;
+}
+
+export interface Mt5Candle { t: number; o: number; h: number; l: number; c: number; v?: number }
+export interface Mt5Level { price: number; title: string; color: string; t?: number }
+export interface Mt5TradeMark {
+  entryT: number; exitT: number; dir: 'buy' | 'sell'; strategy: string;
+  entryPrice: number; exitPrice: number; slPrice: number; tpPrice: number; pnl: number;
+}
+
+export type Mt5ChartType = 'candles' | 'bars' | 'line';
+export type Mt5SchemeId = 'green' | 'yellow' | 'blackOnWhite' | 'colorOnWhite';
+
+export interface Mt5Scheme {
+  id: Mt5SchemeId; name: string; bg: string; fg: string; grid: string; axis: string;
+  barUp: string; barDown: string; bull: string; bear: string; line: string; vol: string;
+  bid: string; bidTagBg: string; bidTagText: string; cross: string; crossTagBg: string; crossTagText: string;
+  entry: string; sl: string; tp: string; struct: string; buyArrow: string; sellArrow: string;
+  emaFast: string; emaSlow: string; plate: string; dark: boolean;
+}
+
+export const MT5_SCHEMES: Record<Mt5SchemeId, Mt5Scheme> = {
+  green: {
+    id: 'green', name: 'Green on Black',
+    bg: '#000000', fg: '#c8c8c8', grid: '#282828', axis: '#3a3a3a',
+    barUp: '#00ff00', barDown: '#ff0000',
+    bull: '#00ff00', bear: '#ff0000', line: '#00ff00', vol: '#008000',
+    bid: '#c8c8c8', bidTagBg: '#b4b4b4', bidTagText: '#000000',
+    cross: '#7f7f7f', crossTagBg: '#6f6f6f', crossTagText: '#ffffff',
+    entry: '#4e86e0', sl: '#ff2d2d', tp: '#00e70b', struct: '#7a7a7a',
+    buyArrow: '#4d9feb', sellArrow: '#ff4444', emaFast: '#e2bd60', emaSlow: '#8fa7ff',
+    plate: 'rgba(0,0,0,0.78)', dark: true,
+  },
+  yellow: {
+    id: 'yellow', name: 'Yellow on Black',
+    bg: '#000000', fg: '#c8c8c8', grid: '#282828', axis: '#3a3a3a',
+    barUp: '#ffff00', barDown: '#ffff00',
+    bull: '#ffff00', bear: '#ffff00', line: '#ffff00', vol: '#008000',
+    bid: '#c8c8c8', bidTagBg: '#b4b4b4', bidTagText: '#000000',
+    cross: '#7f7f7f', crossTagBg: '#6f6f6f', crossTagText: '#ffffff',
+    entry: '#4e86e0', sl: '#ff2d2d', tp: '#00e70b', struct: '#7a7a7a',
+    buyArrow: '#4d9feb', sellArrow: '#ff4444', emaFast: '#e2bd60', emaSlow: '#8fa7ff',
+    plate: 'rgba(0,0,0,0.78)', dark: true,
+  },
+  blackOnWhite: {
+    id: 'blackOnWhite', name: 'Black on White',
+    bg: '#ffffff', fg: '#000000', grid: '#c0c0c0', axis: '#a0a0a0',
+    barUp: '#000000', barDown: '#000000',
+    bull: '#ffffff', bear: '#000000', line: '#000000', vol: '#008000',
+    bid: '#909090', bidTagBg: '#b4b4b4', bidTagText: '#000000',
+    cross: '#7f7f7f', crossTagBg: '#6f6f6f', crossTagText: '#ffffff',
+    entry: '#0000cc', sl: '#cc0000', tp: '#008000', struct: '#808080',
+    buyArrow: '#0000cc', sellArrow: '#cc0000', emaFast: '#b8860b', emaSlow: '#0000cd',
+    plate: 'rgba(255,255,255,0.9)', dark: false,
+  },
+  colorOnWhite: {
+    id: 'colorOnWhite', name: 'Color on White',
+    bg: '#ffffff', fg: '#000000', grid: '#c0c0c0', axis: '#a0a0a0',
+    barUp: '#008000', barDown: '#ff0000',
+    bull: '#ffffff', bear: '#ff0000', line: '#0000ff', vol: '#008000',
+    bid: '#909090', bidTagBg: '#b4b4b4', bidTagText: '#000000',
+    cross: '#7f7f7f', crossTagBg: '#6f6f6f', crossTagText: '#ffffff',
+    entry: '#0000cc', sl: '#cc0000', tp: '#008000', struct: '#808080',
+    buyArrow: '#0000cc', sellArrow: '#cc0000', emaFast: '#b8860b', emaSlow: '#0000cd',
+    plate: 'rgba(255,255,255,0.9)', dark: false,
+  },
+};
+export const MT5_SCHEME_ORDER: Mt5SchemeId[] = ['green', 'yellow', 'blackOnWhite', 'colorOnWhite'];
+
+const LS_SCHEME = 'bfx-mt5-scheme';
+const LS_TYPE = 'bfx-mt5-charttype';
+export function loadMt5Scheme(): Mt5SchemeId {
+  try { const v = localStorage.getItem(LS_SCHEME) as Mt5SchemeId | null; return v && MT5_SCHEMES[v] ? v : 'green'; }
+  catch { return 'green'; }
+}
+export function saveMt5Scheme(id: Mt5SchemeId) { try { localStorage.setItem(LS_SCHEME, id); } catch { /* ignore */ } }
+export function loadMt5Type(): Mt5ChartType {
+  try { const v = localStorage.getItem(LS_TYPE) as Mt5ChartType | null; return v === 'bars' || v === 'line' ? v : 'candles'; }
+  catch { return 'candles'; }
+}
+export function saveMt5Type(t: Mt5ChartType) { try { localStorage.setItem(LS_TYPE, t); } catch { /* ignore */ } }
+
+const AXIS_W = 64;
+const TIME_H = 22;
+const FONT = '11px Tahoma, "Segoe UI", sans-serif';
+const FONT_TAG = 'bold 10px Tahoma, "Segoe UI", sans-serif';
+const FONT_LABEL = '10px Tahoma, "Segoe UI", sans-serif';
+
+const pad2 = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+function fmtTime(t: number) { const d = new Date(t); return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; }
+function fmtDay(t: number) {
+  const d = new Date(t);
+  const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${d.getUTCDate()} ${M[d.getUTCMonth()]}`;
+}
+function niceStep(raw: number): number {
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const r = raw / p;
+  if (r <= 1) return p; if (r <= 2) return 2 * p; if (r <= 2.5) return 2.5 * p; if (r <= 5) return 5 * p;
+  return 10 * p;
+}
+const TIME_STEPS = [60e3, 5*60e3, 15*60e3, 30*60e3, 3600e3, 2*3600e3, 3*3600e3, 4*3600e3, 6*3600e3, 8*3600e3, 12*3600e3, 86400e3, 2*86400e3, 7*86400e3, 30*86400e3];
+
+interface HoverInfo { idx: number; x: number; y: number }
+
+export function Mt5Chart({
+  candles, emaFast, emaSlow, trades, levels, tfLabel, liveCandle, showEma, bidLine,
+}: {
+  candles: Mt5Candle[];
+  emaFast: { t: number; v: number | null }[];
+  emaSlow: { t: number; v: number | null }[];
+  trades: Mt5TradeMark[];
+  levels: Mt5Level[];
+  tfLabel?: string;
+  liveCandle?: Mt5Candle | null;
+  showEma?: boolean;
+  bidLine?: number | null;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [schemeId, setSchemeId] = useState<Mt5SchemeId>('green');
+  const [ctype, setCtype] = useState<Mt5ChartType>('candles');
+  const [hovered, setHovered] = useState<Mt5Candle | null>(null);
+
+  const S = MT5_SCHEMES[schemeId];
+
+  // بيانات الرسم في refs كي لا تُعاد بناء المستمعات عند كل تيك
+  const dataRef = useRef<Mt5Candle[]>([]);
+  const viewRef = useRef({ spacing: 10, rightIdx: 0 });
+  const hoverRef = useRef<HoverInfo | null>(null);
+  const sizeRef = useRef({ w: 0, h: 0, dpr: 1 });
+  const rafRef = useRef(0);
+  const initKeyRef = useRef<string | null>(null);
+  const dragRef = useRef<{ x: number; rightIdx: number } | null>(null);
+
+  useEffect(() => { setSchemeId(loadMt5Scheme()); setCtype(loadMt5Type()); }, []);
+  const onScheme = (id: Mt5SchemeId) => { setSchemeId(id); saveMt5Scheme(id); };
+  const onType = (t: Mt5ChartType) => { setCtype(t); saveMt5Type(t); };
+
+  const requestDraw = () => {
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => { rafRef.current = 0; draw(); });
+  };
+
+  // دمج البيانات + الشمعة الحية + إعادة ضبط العرض عند تبديل الفريم/مجموعة جديدة
+  useEffect(() => {
+    const base = candles.length ? candles.slice() : [];
+    if (liveCandle) {
+      const last = base[base.length - 1];
+      if (!last || liveCandle.t > last.t) base.push({ v: 1, ...liveCandle });
+      else if (liveCandle.t === last.t) base[base.length - 1] = { v: last.v, ...liveCandle };
+    }
+    dataRef.current = base;
+    const key = candles.length ? `${candles[0].t}:${candles.length}:${tfLabel ?? ''}` : 'empty';
+    if (initKeyRef.current !== key && candles.length) {
+      initKeyRef.current = key;
+      const v = viewRef.current;
+      if (v.spacing < 4 || v.spacing > 14) v.spacing = 10;
+      const el = wrapRef.current;
+      const shiftBars = el ? Math.max(8, Math.round((el.clientWidth * 0.1) / v.spacing)) : Math.max(6, Math.round(90 / v.spacing));
+      v.rightIdx = candles.length - 1 + shiftBars;
+    }
+    requestDraw();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [candles, liveCandle, tfLabel]);
+
+  useEffect(() => { requestDraw(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [schemeId, ctype, emaFast, emaSlow, trades, levels, showEma, bidLine]);
+
+  // قياس الحجم (ResizeObserver) — DPR حقيقي لحدة الشموع
+  useEffect(() => {
+    const el = wrapRef.current; const cv = canvasRef.current;
+    if (!el || !cv) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(50, Math.round(r.width)); const h = Math.max(50, Math.round(r.height));
+      sizeRef.current = { w, h, dpr };
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+        cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+        cv.style.width = `${w}px`; cv.style.height = `${h}px`;
+      }
+      requestDraw();
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // تفاعلات الماوس: بان + زوم بالعجلة + Crosshair (ref للأداء لحظياً)
+  useEffect(() => {
+    const cv = canvasRef.current; const el = wrapRef.current;
+    if (!cv || !el) return;
+    const pos = (e: MouseEvent) => {
+      const r = cv.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    const onMove = (e: MouseEvent) => {
+      const { x, y } = pos(e);
+      const data = dataRef.current; const v = viewRef.current;
+      if (dragRef.current) {
+        const dx = x - dragRef.current.x;
+        v.rightIdx = Math.max(0, Math.min(data.length - 1 + 200, dragRef.current.rightIdx - Math.round(dx / v.spacing)));
+        hoverRef.current = null; setHovered(null);
+        requestDraw(); return;
+      }
+      const plotW = sizeRef.current.w - AXIS_W;
+      const iFloat = (v.rightIdx + 0.5) - (plotW - x) / v.spacing;
+      const idx = Math.round(iFloat - 0.5);
+      if (idx >= 0 && idx < data.length) {
+        hoverRef.current = { idx, x, y };
+        setHovered(data[idx]);
+      } else { hoverRef.current = null; setHovered(null); }
+      requestDraw();
+    };
+    const onDown = (e: MouseEvent) => { const { x } = pos(e); dragRef.current = { x, rightIdx: viewRef.current.rightIdx }; };
+    const onUp = () => { dragRef.current = null; };
+    const onLeave = () => { dragRef.current = null; hoverRef.current = null; setHovered(null); requestDraw(); };
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const { x } = pos(e);
+      const v = viewRef.current; const data = dataRef.current;
+      const plotW = sizeRef.current.w - AXIS_W;
+      const iFloat = (v.rightIdx + 0.5) - (plotW - x) / v.spacing;
+      const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+      v.spacing = Math.max(2, Math.min(28, v.spacing * factor));
+      v.rightIdx = Math.round(iFloat + (plotW - x) / v.spacing - 0.5);
+      v.rightIdx = Math.max(0, Math.min(data.length - 1 + 300, v.rightIdx));
+      requestDraw();
+    };
+    const onDbl = () => {
+      const el2 = wrapRef.current;
+      const n = dataRef.current.length;
+      const shiftBars = el2 ? Math.max(8, Math.round((el2.clientWidth * 0.1) / 10)) : 9;
+      viewRef.current = { spacing: 10, rightIdx: n - 1 + shiftBars };
+      requestDraw();
+    };
+    cv.addEventListener('mousemove', onMove);
+    cv.addEventListener('mousedown', onDown);
+    window.addEventListener('mouseup', onUp);
+    cv.addEventListener('mouseleave', onLeave);
+    cv.addEventListener('wheel', onWheel, { passive: false });
+    cv.addEventListener('dblclick', onDbl);
+    return () => {
+      cv.removeEventListener('mousemove', onMove);
+      cv.removeEventListener('mousedown', onDown);
+      window.removeEventListener('mouseup', onUp);
+      cv.removeEventListener('mouseleave', onLeave);
+      cv.removeEventListener('wheel', onWheel);
+      cv.removeEventListener('dblclick', onDbl);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const zoomIn = () => { const v = viewRef.current; v.spacing = Math.min(28, v.spacing * 1.25); requestDraw(); };
+  const zoomOut = () => { const v = viewRef.current; v.spacing = Math.max(2, v.spacing / 1.25); requestDraw(); };
+  const resetView = () => {
+    const n = dataRef.current.length; const el = wrapRef.current;
+    const shiftBars = el ? Math.max(8, Math.round((el.clientWidth * 0.1) / 10)) : 9;
+    viewRef.current = { spacing: 10, rightIdx: n - 1 + shiftBars };
+    requestDraw();
+  };
+
+  function draw() {
+    const cv = canvasRef.current; const el = wrapRef.current;
+    if (!cv || !el) return;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    const { w, h, dpr } = sizeRef.current;
+    if (!w || !h) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const plotW = Math.max(10, w - AXIS_W);
+    const plotH = Math.max(10, h - TIME_H);
+    const data = dataRef.current;
+    const v = viewRef.current;
+
+    ctx.fillStyle = S.bg; ctx.fillRect(0, 0, w, h);
+
+    if (!data.length) {
+      ctx.fillStyle = S.fg; ctx.font = FONT; ctx.textAlign = 'center';
+      ctx.fillText('بانتظار الشموع الحقيقية من طرفية MT5…', plotW / 2, plotH / 2);
+      return;
+    }
+
+    const i1 = Math.min(data.length - 1, Math.floor(v.rightIdx));
+    const i0 = Math.max(0, i1 - Math.ceil(plotW / v.spacing) - 2);
+
+    // نطاق السعر المرئي (+ هامش 6% مثل MT5)
+    let lo = Infinity, hi = -Infinity;
+    for (let i = i0; i <= i1; i++) { const d = data[i]; if (d.l < lo) lo = d.l; if (d.h > hi) hi = d.h; }
+    if (!Number.isFinite(lo)) return;
+    if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+    const pad = (hi - lo) * 0.06; hi += pad; lo -= pad;
+    const y = (p: number) => plotH - ((p - lo) / (hi - lo)) * plotH;
+    const x = (i: number) => plotW - (v.rightIdx - i + 0.5) * v.spacing;
+
+    // شبكة + محور أسعار (خطوات «جميلة» مثل MT5)
+    const rawStep = (hi - lo) / 8;
+    const step = niceStep(rawStep);
+    ctx.font = FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for (let p = Math.ceil(lo / step) * step; p <= hi; p += step) {
+      const yy = Math.round(y(p)) + 0.5;
+      ctx.strokeStyle = S.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke();
+      ctx.fillStyle = S.fg;
+      ctx.fillText(p.toFixed(places(p)), plotW + 6, yy);
+    }
+
+    // محور الزمن (خطوات زمنية جميلة)
+    const spanMs = Math.max(1, data[i1].t - data[i0].t);
+    let tStep = TIME_STEPS[TIME_STEPS.length - 1];
+    for (const s of TIME_STEPS) { if (spanMs / s <= 9) { tStep = s; break; } }
+    const stepBars = Math.max(1, Math.ceil(75 / v.spacing));
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let i = i0; i <= i1; i++) {
+      if (i % stepBars !== 0) continue;
+      const d = data[i];
+      const xx = Math.round(x(i)) + 0.5;
+      ctx.strokeStyle = S.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, plotH); ctx.stroke();
+      ctx.fillStyle = S.fg;
+      ctx.fillText(tStep >= 86400e3 ? fmtDay(d.t) : fmtTime(d.t), xx, plotH + 5);
+    }
+
+    // حقل الرسم: خط فاصل + خلفية المحور
+    ctx.fillStyle = S.bg; ctx.fillRect(plotW, 0, AXIS_W, plotH);
+    ctx.strokeStyle = S.axis; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(plotW + 0.5, 0); ctx.lineTo(plotW + 0.5, plotH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, plotH + 0.5); ctx.lineTo(w, plotH + 0.5); ctx.stroke();
+
+    // حدّ أعلى/أدنى الشموع المرئية (قيم على المحور كـ MT5 عند التمرير؟) — لا، نرسم فقط عند الحاجة عبر مستويات
+    // EMA (اختياري — افتراضياً مطفأ في لوحة الشارت كما كان)
+    if (showEma) {
+      const drawLine = (arr: { t: number; v: number | null }[], color: string) => {
+        if (!arr.length) return;
+        ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.beginPath();
+        let started = false;
+        const t2i = new Map<number, number>();
+        data.forEach((d, i) => t2i.set(d.t, i));
+        for (const p of arr) {
+          if (p.v == null) continue;
+          const i = t2i.get(p.t); if (i === undefined) continue;
+          const xx = x(i), yy = y(p.v);
+          if (!started) { ctx.moveTo(xx, yy); started = true; } else ctx.lineTo(xx, yy);
+        }
+        ctx.stroke();
+      };
+      drawLine(emaFast, S.emaFast); drawLine(emaSlow, S.emaSlow);
+    }
+
+    // رسم السلسلة حسب النوع
+    if (ctype === 'line') {
+      ctx.strokeStyle = S.line; ctx.lineWidth = 1.4; ctx.beginPath();
+      let started = false;
+      for (let i = i0; i <= i1; i++) {
+        const xx = x(i), yy = y(data[i].c);
+        if (!started) { ctx.moveTo(xx, yy); started = true; } else ctx.lineTo(xx, yy);
+      }
+      ctx.stroke();
+    } else if (ctype === 'bars') {
+      const bw = Math.max(1, Math.floor(v.spacing * 0.22));
+      for (let i = i0; i <= i1; i++) {
+        const d = data[i]; const up = d.c >= d.o; const col = up ? S.barUp : S.barDown;
+        const xx = x(i);
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
+        // العمود: خط رأسي من l إلى h + شرطة فتح يسار وشرطة إغلاق يمين
+        ctx.beginPath(); ctx.moveTo(xx, y(d.h)); ctx.lineTo(xx, y(d.l)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(xx - bw, y(d.o)); ctx.lineTo(xx, y(d.o)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(xx, y(d.c)); ctx.lineTo(xx + bw, y(d.c)); ctx.stroke();
+      }
+    } else {
+      // شموع يابانية (الافتراضي MT5)
+      const bw = Math.max(1, Math.floor(v.spacing * 0.62));
+      for (let i = i0; i <= i1; i++) {
+        const d = data[i]; const up = d.c >= d.o;
+        const bodyCol = up ? S.bull : S.bear;
+        const xx = x(i);
+        const yO = y(d.o), yC = y(d.c), yH = y(d.h), yL = y(d.l);
+        const top = Math.min(yO, yC), bot = Math.max(yO, yC);
+        const doji = Math.abs(yO - yC) < 1;
+        ctx.strokeStyle = bodyCol; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(xx, yH); ctx.lineTo(xx, yL); ctx.stroke();
+        ctx.fillStyle = bodyCol;
+        if (doji) {
+          const yy = Math.round((yO + yC) / 2) + 0.5;
+          ctx.fillRect(xx - bw / 2, yy - 0.5, bw, 1.4);
+        } else {
+          ctx.fillRect(xx - bw / 2, top, bw, Math.max(1, bot - top));
+        }
+        // ظلال داخلية خفيفة لإبراز الجسم (MT5)
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        if (!doji) ctx.fillRect(xx - bw / 2, top, Math.max(1, bw * 0.3), Math.max(1, bot - top));
+      }
+    }
+
+    // مستويات الصفقات/الهيكل (Entry/SL/TP) — خطوط متقطعة ببطاقات يسار كما في MT5
+    ctx.font = FONT_LABEL; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    for (const lv of levels) {
+      if (lv.price <= 0 || lv.price < lo - (hi - lo) * 0.5 || lv.price > hi + (hi - lo) * 0.5) continue;
+      const yy = Math.round(y(lv.price)) + 0.5;
+      const isStruct = lv.color === S.struct;
+      ctx.strokeStyle = lv.color; ctx.lineWidth = 1;
+      ctx.setLineDash(isStruct ? [2, 3] : [5, 4]);
+      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([]);
+      // بطاقة يسار (داخل الرسم) — MT5 يضع العنوان على خط المستوى يساراً
+      const tw = ctx.measureText(lv.title).width;
+      ctx.fillStyle = S.plate;
+      ctx.fillRect(2, yy - 8, tw + 8, 16);
+      ctx.fillStyle = lv.color;
+      ctx.fillText(lv.title, 6, yy + 0.5);
+      // بطاقة سعر على المحور الأيمن
+      ctx.fillStyle = lv.color;
+      ctx.fillRect(plotW + 1, yy - 8, AXIS_W - 2, 16);
+      ctx.fillStyle = S.bg;
+      ctx.textAlign = 'center';
+      ctx.fillText(lv.price.toFixed(places(lv.price)), plotW + AXIS_W / 2, yy + 0.5);
+      ctx.textAlign = 'left';
+    }
+
+    // أسهم دخول/خروج الصفقات + خطوط SL/TP لكل صفقة
+    for (const tr of trades) {
+      const iE = data.findIndex(d => d.t >= tr.entryT);
+      if (iE >= i0 && iE <= i1) {
+        const xx = x(iE);
+        const isBuy = tr.dir === 'buy';
+        const yy = y(tr.entryPrice) + (isBuy ? 12 : -12);
+        ctx.fillStyle = isBuy ? S.buyArrow : S.sellArrow;
+        ctx.beginPath();
+        if (isBuy) { ctx.moveTo(xx, yy - 7); ctx.lineTo(xx - 5, yy + 3); ctx.lineTo(xx + 5, yy + 3); }
+        else { ctx.moveTo(xx, yy + 7); ctx.lineTo(xx - 5, yy - 3); ctx.lineTo(xx + 5, yy - 3); }
+        ctx.closePath(); ctx.fill();
+      }
+    }
+
+    // خط Bid اللحظي (مثل MT5: خط متقطع رفيع + بطاقة سعره على المحور)
+    const bid = bidLine ?? (liveCandle && Number.isFinite(liveCandle.c) ? liveCandle.c : null);
+    if (bid != null && Number.isFinite(bid)) {
+      const yy = Math.round(y(bid)) + 0.5;
+      if (yy >= 0 && yy <= plotH) {
+        ctx.strokeStyle = S.bid; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = S.bidTagBg;
+        ctx.fillRect(plotW + 1, yy - 9, AXIS_W - 2, 18);
+        ctx.beginPath();
+        ctx.moveTo(plotW + 1, yy - 9); ctx.lineTo(plotW - 6, yy); ctx.lineTo(plotW + 1, yy + 9);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = S.bidTagText; ctx.font = FONT_TAG; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(bid.toFixed(places(bid)), plotW + AXIS_W / 2, yy + 0.5);
+        ctx.font = FONT_LABEL; ctx.textAlign = 'left';
+      }
+    }
+
+    // Crosshair: خطان متقاطعان + بطاقتا سعر وزمن
+    const hov = hoverRef.current;
+    if (hov && hov.idx >= i0 && hov.idx <= i1) {
+      const xx = Math.round(hov.x) + 0.5;
+      const yy = Math.round(hov.y) + 0.5;
+      ctx.strokeStyle = S.cross; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, plotH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([]);
+      // بطاقة السعر على المحور الأيمن
+      const priceAtY = lo + ((plotH - hov.y) / plotH) * (hi - lo);
+      ctx.fillStyle = S.crossTagBg;
+      ctx.fillRect(plotW + 1, yy - 9, AXIS_W - 2, 18);
+      ctx.fillStyle = S.crossTagText; ctx.font = FONT_TAG; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(priceAtY.toFixed(places(priceAtY)), plotW + AXIS_W / 2, yy + 0.5);
+      // بطاقة الزمن على المحور السفلي
+      const tAtX = data[hov.idx].t;
+      const tw = ctx.measureText(fmtTime(tAtX) + ' ' + fmtDay(tAtX)).width;
+      ctx.fillStyle = S.crossTagBg;
+      const tx = Math.max(2, Math.min(plotW - tw - 10, xx - tw / 2 - 5));
+      ctx.fillRect(tx, plotH + 1, tw + 10, TIME_H - 2);
+      ctx.fillStyle = S.crossTagText;
+      ctx.fillText(`${fmtTime(tAtX)} ${fmtDay(tAtX)}`, tx + (tw + 10) / 2, plotH + TIME_H / 2 + 0.5);
+      ctx.font = FONT_LABEL; ctx.textAlign = 'left';
+    }
+
+    // إطار خارجي
+    ctx.strokeStyle = S.axis; ctx.lineWidth = 1;
+    ctx.strokeRect(0.5, 0.5, plotW, plotH);
+  }
+
+  const hoverBox = useMemo(() => {
+    if (!hovered) return null;
+    const chg = hovered.c - hovered.o;
+    return { ...hovered, chg };
+  }, [hovered]);
+
+  const typeBtn = (t: Mt5ChartType, label: string, Icon: typeof CandlestickChart) => (
+    <button
+      key={t}
+      onClick={() => onType(t)}
+      title={label}
+      className={cn(
+        'flex items-center gap-1 px-1.5 py-1 rounded-sm border text-[10px] leading-none',
+        ctype === t
+          ? 'bg-[#316ac5] text-white border-[#316ac5]'
+          : 'bg-white text-[#333] border-[#c8c4b8] hover:bg-[#e8f0fe]',
+      )}
+    >
+      <Icon size={13} /> <span className="hidden sm:inline">{label}</span>
+    </button>
+  );
+
+  return (
+    <div className="flex flex-col h-full min-h-0" dir="ltr">
+      {/* شريط أدوات الشارت (داخل نافذة الشارت كما في MT5) */}
+      <div className="shrink-0 flex items-center gap-1 px-1.5 py-1 bg-[#f0f0f0] border-b border-[#d4d0c8] flex-wrap" dir="ltr">
+        {typeBtn('candles', 'Candles', CandlestickChart)}
+        {typeBtn('bars', 'Bars', BarChart3)}
+        {typeBtn('line', 'Line', LineChart)}
+        <span className="w-px h-4 bg-[#d4d0c8] mx-0.5" />
+        <button onClick={zoomIn} title="تكبير (أو عجلة الماوس)" className="p-1 rounded-sm border border-[#c8c4b8] bg-white hover:bg-[#e8f0fe] text-[#333]"><Plus size={13} /></button>
+        <button onClick={zoomOut} title="تصغير" className="p-1 rounded-sm border border-[#c8c4b8] bg-white hover:bg-[#e8f0fe] text-[#333]"><Minus size={13} /></button>
+        <button onClick={resetView} title="إعادة العرض — آخر الشموع (نقر مزدوج أيضاً)" className="px-1.5 py-1 rounded-sm border border-[#c8c4b8] bg-white hover:bg-[#e8f0fe] text-[10px] leading-none text-[#333]">Fit</button>
+        <span className="w-px h-4 bg-[#d4d0c8] mx-0.5" />
+        <label className="flex items-center gap-1.5" title="مخطط ألوان MT5 الرسمي">
+          <span className="text-[10px] text-[#666]">Scheme</span>
+          <select value={schemeId} onChange={e => onScheme(e.target.value as Mt5SchemeId)} dir="ltr"
+            className="bg-white text-[#222] border border-[#9db9eb] rounded-sm text-[10.5px] px-1 py-0.5 outline-none cursor-pointer">
+            {MT5_SCHEME_ORDER.map(id => <option key={id} value={id}>{MT5_SCHEMES[id].name}</option>)}
+          </select>
+        </label>
+        <span className="mr-auto text-[10px] text-[#888] hidden lg:inline">
+          عجلة = زوم · سحب = إزاحة · نقر مزدوج = Fit
+        </span>
+      </div>
+
+      {/* صندوق OHLC (MT5: أعلى الشارت) */}
+      <div className="shrink-0 relative h-[22px] overflow-hidden" style={{ background: S.bg }}>
+        {hoverBox ? (
+          <div className="absolute inset-y-0 left-2 flex items-center gap-2 font-mono text-[11px] tabular-nums whitespace-nowrap" dir="ltr" style={{ color: S.fg }}>
+            <span>{new Date(hoverBox.t).toISOString().slice(0, 10)} {fmtTime(hoverBox.t)}</span>
+            <span>Open: <b>{hoverBox.o.toFixed(places(hoverBox.o))}</b></span>
+            <span>High: <b>{hoverBox.h.toFixed(places(hoverBox.h))}</b></span>
+            <span>Low: <b>{hoverBox.l.toFixed(places(hoverBox.l))}</b></span>
+            <span>Close: <b>{hoverBox.c.toFixed(places(hoverBox.c))}</b></span>
+            <span style={{ color: hoverBox.chg >= 0 ? S.bull : S.bear }}>{hoverBox.chg >= 0 ? '+' : ''}{hoverBox.chg.toFixed(places(hoverBox.chg))}</span>
+            {hoverBox.v != null && <span>Vol: {hoverBox.v.toLocaleString('en-US')}</span>}
+          </div>
+        ) : (
+          <div className="absolute inset-y-0 left-2 flex items-center text-[10.5px]" style={{ color: S.fg, opacity: 0.55 }}>
+            XAUUSD.m{tfLabel ? `,${tfLabel}` : ''} — مرّر المؤشر لعرض OHLC الشمعة
+          </div>
+        )}
+      </div>
+
+      {/* مساحة الرسم */}
+      <div ref={wrapRef} className="flex-1 min-h-0 relative overflow-hidden" style={{ background: S.bg, cursor: 'crosshair' }}>
+        <canvas ref={canvasRef} className="block" />
+      </div>
+    </div>
+  );
+}
