@@ -107,11 +107,11 @@ export function loadMt5Type(): Mt5ChartType {
 }
 export function saveMt5Type(t: Mt5ChartType) { try { localStorage.setItem(LS_TYPE, t); } catch { /* ignore */ } }
 
-const AXIS_W = 72;
-const TIME_H = 24;
-const FONT = '12px Tahoma, "Segoe UI", sans-serif';
-const FONT_TAG = 'bold 11px Tahoma, "Segoe UI", sans-serif';
-const FONT_LABEL = '11px Tahoma, "Segoe UI", sans-serif';
+const AXIS_W = 78;
+const TIME_H = 26;
+const FONT = '500 13px system-ui, "Segoe UI", Roboto, Arial, sans-serif';
+const FONT_TAG = '600 12px system-ui, "Segoe UI", Roboto, Arial, sans-serif';
+const FONT_LABEL = '12px system-ui, "Segoe UI", Roboto, Arial, sans-serif';
 
 const pad2 = (n: number) => (n < 10 ? `0${n}` : `${n}`);
 function fmtTime(t: number) { const d = new Date(t); return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; }
@@ -320,7 +320,7 @@ export function Mt5Chart({
     if (!el || !cv) return;
     const measure = () => {
       const r = el.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
       const w = Math.max(50, Math.round(r.width)); const h = Math.max(50, Math.round(r.height));
       sizeRef.current = { w, h, dpr };
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
@@ -538,8 +538,8 @@ export function Mt5Chart({
     for (let p = Math.ceil(lo / step) * step; p <= hi; p += step) {
       const yy = Math.round(y(p)) + 0.5;
       if (propsRef.current?.showGrid !== false) {
-        ctx.strokeStyle = P0?.colors.grid ?? S.grid; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke();
+        ctx.strokeStyle = P0?.colors.grid ?? S.grid; ctx.globalAlpha = 0.55; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.globalAlpha = 1;
       }
       ctx.fillStyle = S.fg;
       ctx.fillText(propsRef.current?.verticalScale === 'percent' && data[i0] ? (((p - data[i0].o) / data[i0].o) * 100).toFixed(2) + '%' : p.toFixed(places(p)), plotW + 8, yy);
@@ -550,7 +550,7 @@ export function Mt5Chart({
     let tStep = TIME_STEPS[TIME_STEPS.length - 1];
     for (const s of TIME_STEPS) { if (spanMs / s <= 9) { tStep = s; break; } }
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    if (propsRef.current?.showGrid !== false) ctx.strokeStyle = P0?.colors.grid ?? S.grid; else ctx.strokeStyle = 'rgba(0,0,0,0)';
+    if (propsRef.current?.showGrid !== false) { ctx.strokeStyle = P0?.colors.grid ?? S.grid; ctx.globalAlpha = 0.45; } else ctx.strokeStyle = 'rgba(0,0,0,0)';
     ctx.lineWidth = 1;
     for (let tt = Math.ceil(leftT / tStep) * tStep; tt <= rightT; tt += tStep) {
       const xx = Math.round(t2x(tt)) + 0.5;
@@ -649,9 +649,8 @@ export function Mt5Chart({
         } else {
           ctx.fillRect(px(xx - bw / 2), top, bw, Math.max(1, bot - top));
         }
-        // ظلال داخلية خفيفة لإبراز الجسم (MT5)
-        ctx.fillStyle = 'rgba(255,255,255,0.05)';
-        if (!doji && bw >= 5) ctx.fillRect(px(xx - bw / 2), top, Math.max(1, Math.floor((bw - 2) / 2)), Math.max(1, bot - top));
+        // إبراز وجه الجسم فقط عند عرض كافٍ — الشموع الصغيرة تبقى صلبة نظيفة
+        if (!doji && bw >= 7) { ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(px(xx - bw / 2) + 1, top + 1, 2, Math.max(1, bot - top - 2)); }
       }
     }
 
@@ -686,7 +685,7 @@ export function Mt5Chart({
     // فواصل الفترات (Period separators) — خطوط رأسية عند تغيّر اليوم/الجلسة كـ MT5
     const P = P0;
     if (P?.showPeriodSeparators) {
-      ctx.strokeStyle = P0?.colors.axis ?? S.axis; ctx.lineWidth = 1; ctx.setLineDash([1, 3]);
+      ctx.strokeStyle = P0?.colors.axis ?? S.axis; ctx.globalAlpha = 0.35; ctx.lineWidth = 1; ctx.setLineDash([]);
       for (let i = i0 + 1; i <= i1; i++) {
         const prevD = new Date(data[i - 1].t); const curD = new Date(data[i].t);
         const dayChanged = prevD.getUTCDate() !== curD.getUTCDate();
@@ -696,7 +695,7 @@ export function Mt5Chart({
           ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, plotH); ctx.stroke();
         }
       }
-      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
     }
 
     // الأحجام (Volumes) — أعمدة سفلية أسفل الشارت كـ MT5
@@ -725,8 +724,8 @@ export function Mt5Chart({
       const yy = Math.round(y(lv.price)) + 0.5;
       const isStruct = lv.color === S.struct;
       ctx.strokeStyle = lv.color; ctx.lineWidth = 1;
-      ctx.setLineDash(isStruct ? [2, 3] : [5, 4]);
-      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = isStruct ? 0.55 : 0.9;
+      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.globalAlpha = 1;
       // بطاقة يسار (داخل الرسم) — MT5 يضع العنوان على خط المستوى يساراً
       const tw = ctx.measureText(lv.title).width;
       ctx.fillStyle = S.plate;
@@ -808,8 +807,8 @@ export function Mt5Chart({
     if (bid != null && Number.isFinite(bid)) {
       const yy = Math.round(y(bid)) + 0.5;
       if (yy >= 0 && yy <= plotH) {
-        ctx.strokeStyle = S.bid; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
-        ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = S.bid; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke();
         ctx.fillStyle = S.bidTagBg;
         ctx.fillRect(plotW + 1, yy - 9, AXIS_W - 2, 18);
         ctx.beginPath();
@@ -846,9 +845,9 @@ export function Mt5Chart({
     if (hov && hov.idx >= i0 && hov.idx <= i1) {
       const xx = Math.round(hov.x) + 0.5;
       const yy = Math.round(hov.y) + 0.5;
-      ctx.strokeStyle = S.cross; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = S.cross; ctx.globalAlpha = 0.75; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, plotH); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.globalAlpha = 1;
       // بطاقة السعر على المحور الأيمن
       const priceAtY = lo + ((plotH - hov.y) / plotH) * (hi - lo);
       ctx.fillStyle = S.crossTagBg;
@@ -876,13 +875,12 @@ export function Mt5Chart({
       ctx.beginPath(); ctx.moveTo(0, paneBot + 0.5); ctx.lineTo(w, paneBot + 0.5); ctx.stroke();
       const ry = (v: number) => paneBot - (v / 100) * (paneBot - paneTop);
       ctx.font = FONT_LABEL; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.setLineDash([2, 3]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
       for (const lv of [30, 50, 70]) {
         const yy = Math.round(ry(lv)) + 0.5;
         ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke();
         ctx.fillStyle = S.fg; ctx.fillText(String(lv), plotW + 6, yy);
       }
-      ctx.setLineDash([]);
       if (rsiData?.length) {
         const t2iR = new Map<number, number>();
         data.forEach((d, i) => t2iR.set(d.t, i));
@@ -900,7 +898,7 @@ export function Mt5Chart({
         const lastR = [...rsiData].reverse().find(q => q.v != null)?.v;
         if (lastR != null) {
           ctx.fillStyle = '#c586e8'; ctx.font = FONT_TAG; ctx.textAlign = 'left';
-          ctx.fillText(`RSI(14) ${lastR.toFixed(1)}`, 6, paneTop + 9);
+          ctx.fillText(`RSI (14)  ${lastR.toFixed(1)}`, 8, paneTop + 11);
           ctx.font = FONT_LABEL;
         }
       }
@@ -964,9 +962,9 @@ export function Mt5Chart({
       )}
 
       {/* صندوق OHLC (MT5: أعلى الشارت) */}
-      <div className="shrink-0 relative h-[22px] overflow-hidden" style={{ background: S.bg }}>
+      <div className="shrink-0 relative h-[26px] overflow-hidden" style={{ background: S.bg }}>
         {hoverBox ? (
-          <div className="absolute inset-y-0 left-2 flex items-center gap-2 font-mono text-[11px] tabular-nums whitespace-nowrap" dir="ltr" style={{ color: S.fg }}>
+          <div className="absolute inset-y-0 left-2 flex items-center gap-2 font-mono text-[12px] font-medium tabular-nums whitespace-nowrap" dir="ltr" style={{ color: S.fg }}>
             <span>{new Date(hoverBox.t).toISOString().slice(0, 10)} {fmtTime(hoverBox.t)}</span>
             <span>Open: <b>{hoverBox.o.toFixed(places(hoverBox.o))}</b></span>
             <span>High: <b>{hoverBox.h.toFixed(places(hoverBox.h))}</b></span>
@@ -976,7 +974,7 @@ export function Mt5Chart({
             {hoverBox.v != null && <span>Vol: {hoverBox.v.toLocaleString('en-US')}</span>}
           </div>
         ) : (
-          <div className="absolute inset-y-0 left-2 flex items-center text-[10.5px]" style={{ color: S.fg, opacity: 0.55 }}>
+          <div className="absolute inset-y-0 left-2 flex items-center text-[11.5px]" style={{ color: S.fg, opacity: 0.65 }}>
             XAUUSD.m{tfLabel ? `,${tfLabel}` : ''} — مرّر المؤشر لعرض OHLC الشمعة
           </div>
         )}
