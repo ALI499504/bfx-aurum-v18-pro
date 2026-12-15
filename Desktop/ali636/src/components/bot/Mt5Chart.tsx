@@ -164,6 +164,15 @@ export function Mt5Chart({
   const dragRef = useRef<{ x: number; rightIdx: number } | null>(null);
 
   useEffect(() => { setSchemeId(loadMt5Scheme()); setCtype(loadMt5Type()); setPropsState(loadMtProps()); }, []);
+  // نوع الشارت من نافذة Options (حدث bfx:charttype) + فتح الخصائص (حدث bfx:openprops)
+  useEffect(() => {
+    const onTypeEv = (e: Event) => { const v = (e as CustomEvent<string>).detail; if (v === 'candles' || v === 'bars' || v === 'line') onType(v); };
+    const onPropsEv = () => setPropsOpen(true);
+    window.addEventListener('bfx:charttype', onTypeEv);
+    window.addEventListener('bfx:openprops', onPropsEv);
+    return () => { window.removeEventListener('bfx:charttype', onTypeEv); window.removeEventListener('bfx:openprops', onPropsEv); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const onScheme = (id: Mt5SchemeId) => { setSchemeId(id); saveMt5Scheme(id); setPropsState(prev => { if (!prev) return prev; const n = { ...prev, scheme: id, colors: { ...MT5_PROP_SCHEMES[id].colors } }; saveMtProps(n); return n; }); };
   const onType = (t: Mt5ChartType) => { setCtype(t); saveMt5Type(t); };
   const onPropsChange = (np: MtChartPropsState) => { setPropsState(np); saveMtProps(np); if ((MT5_PROP_ORDER as string[]).includes(np.scheme)) { const sid = np.scheme as Mt5SchemeId; setSchemeId(sid); saveMt5Scheme(sid); } };

@@ -11,11 +11,12 @@
 // ============================================================
 import { useEffect, useRef, useState } from 'react';
 import { useBot } from './store';
+import { Mt5Options } from './Mt5Options';
 import { cn } from '@/lib/utils';
 import {
   Activity, BarChart3, ChevronDown, Crosshair, FileText, Gauge, HelpCircle, Layers,
   LayoutDashboard, LineChart, ListOrdered, Monitor, PieChart, Radar, ReceiptText,
-  RefreshCw, Settings2, ShieldCheck, Sparkles, Table2, Wallet, Wrench,
+  RefreshCw, Settings2, ShieldCheck, Sparkles, Table2, Wallet, Wrench, SlidersHorizontal,
 } from 'lucide-react';
 
 interface TickInfo {
@@ -58,7 +59,7 @@ function useMt5Tick(): TickInfo {
   return s;
 }
 
-const MENUS: { label: string; items: { label: string; tab?: string; action?: 'backtest' | 'reload' }[] }[] = [
+const MENUS: { label: string; items: { label: string; tab?: string; action?: 'backtest' | 'reload' | 'options' }[] }[] = [
   {
     label: 'ملف File', items: [
       { label: 'لوحة القيادة — الشارت', tab: 'dashboard' },
@@ -92,6 +93,7 @@ const MENUS: { label: string; items: { label: string; tab?: string; action?: 'ba
   {
     label: 'أدوات Tools', items: [
       { label: 'القواعد العليا', tab: 'rules' },
+      { label: 'خيارات Options — Ctrl+O', action: 'options' },
       { label: 'سلم الأولويات', tab: 'priority' },
       { label: 'الضبط الذاتي', tab: 'autotune' },
     ],
@@ -116,8 +118,18 @@ export function Mt5WindowFrame({ children }: { children: React.ReactNode }) {
   const { tab, setTab, running, runBacktest } = useBot();
   const tick = useMt5Tick();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [lastSync, setLastSync] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); setOptionsOpen(o => !o); }
+      if (e.key === 'Escape') { setOptionsOpen(false); setOpenMenu(null); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
@@ -131,6 +143,7 @@ export function Mt5WindowFrame({ children }: { children: React.ReactNode }) {
     setOpenMenu(null);
     if (item.action === 'backtest') { if (!running) void runBacktest(); return; }
     if (item.action === 'reload') { window.location.reload(); return; }
+    if (item.action === 'options') { setOptionsOpen(true); return; }
     if (item.tab) setTab(item.tab);
   };
 
@@ -228,6 +241,7 @@ export function Mt5WindowFrame({ children }: { children: React.ReactNode }) {
           <button className={toolBtn} onClick={() => setTab('account')} title="الحساب"><Wallet size={16} /><span className="text-[9px] leading-none">Account</span></button>
           <button className={toolBtn} onClick={() => setTab('backtest')} title="الباك تيست"><BarChart3 size={16} /><span className="text-[9px] leading-none">Backtest</span></button>
           <button className={toolBtn} onClick={() => window.location.reload()} title="تحديث"><RefreshCw size={16} /><span className="text-[9px] leading-none">Refresh</span></button>
+          <button className={toolBtn} onClick={() => setOptionsOpen(true)} title="خيارات Options — Tools > Options (Ctrl+O)"><SlidersHorizontal size={16} className="text-[#4d9feb]" /><span className="text-[9px] leading-none">Options</span></button>
         </div>
 
         <span className="mr-auto hidden xl:flex items-center gap-1 text-[10px] text-[#9a9ab0] shrink-0 pl-2">
@@ -237,6 +251,13 @@ export function Mt5WindowFrame({ children }: { children: React.ReactNode }) {
 
       {/* ── مساحة العمل (المستكشف + المحتوى) ── */}
       <div className="flex-1 min-h-0 flex flex-col">{children}</div>
+
+      {optionsOpen && (
+        <Mt5Options
+          onClose={() => setOptionsOpen(false)}
+          onOpenChartProps={() => { setOptionsOpen(false); window.dispatchEvent(new Event('bfx:openprops')); }}
+        />
+      )}
 
       {/* ── شريط حالة MT5 ── */}
       <div className="h-[22px] shrink-0 flex items-center gap-3 px-2 bg-[#232330] border-t border-[#343446] text-[10.5px] text-[#d6d6e0] overflow-x-auto whitespace-nowrap" dir="ltr">
