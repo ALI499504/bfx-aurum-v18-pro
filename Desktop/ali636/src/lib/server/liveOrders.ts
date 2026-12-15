@@ -31,7 +31,7 @@ import { syriaDayNum, SYRIA_OFFSET_MS } from '@/lib/engine/sessions';
 import type { Setup } from '@/lib/engine/types';
 
 export const MAGIC_BASE = 771000;
-const ORDERS_TTL_MS = 6_000; // كاش حمولة الأوامر — الجسر يستفسر كل ~4 ثوانٍ
+const ORDERS_TTL_MS = 1_500; // كاش حمولة الأوامر — الجسر يستفسر كل ~4 ثوانٍ؛ قصير كي يصل اليدوي بسرعة
 
 // ---------- مفتاح التفعيل الحي (قرار المالك) ----------
 export interface LiveControl {
@@ -158,6 +158,7 @@ function planFingerprint(planId: string): string {
 }
 
 export function mt5Comment(strategy: string, planId: string): string {
+  if (planId.startsWith('MANUAL-')) return `MANUAL-${planFingerprint(planId)}`;
   return `TAMSA-${strategy}-${planFingerprint(planId)}`;
 }
 
@@ -325,6 +326,29 @@ export async function buildLiveOrdersPayload(): Promise<LiveOrdersPayload> {
     };
   }
 
+  // ---- المسار السريع للتنفيذ اليدوي (One Click) — قبل تشغيل المحرك الثقيل ----
+  // اليدوي لا يحتاج باك تيست: مرّ عبر كل البوابات أعلاه (حي/طازج/إيقاف يوم) وينتظر الجسر.
+  const fastManual = workingRows.find(row => row.planId.startsWith('MANUAL-') && row.status === 'sent');
+  if (fastManual) {
+    const mPlan: LivePlan = {
+      planId: fastManual.planId, strategy: fastManual.strategy, name: 'تنفيذ يدوي — One Click',
+      dir: fastManual.dir === 'sell' ? 'sell' : 'buy',
+      entry: fastManual.entry, sl: fastManual.sl, tp: fastManual.tp, lot: 0.01,
+      kind: fastManual.kind === 'limit' ? 'limit' : 'market',
+      expiresAtMs: fastManual.expiresAtMs, magic: fastManual.magic ?? magicFor(fastManual.strategy),
+      comment: fastManual.comment ?? mt5Comment(fastManual.strategy, fastManual.planId),
+      reason: 'تنفيذ يدوي One Click (مسار سريع)',
+    };
+    return {
+      enabled: true, serverTime: now, feedFresh: fresh,
+      symbol: feed.symbol, account: feed.account ? { login: feed.account.login, server: feed.account.server, balance: feed.account.balance, equity: feed.account.equity } : null,
+      config: { lot, slCapDollars, maxConcurrent, timeStopHours, dailyLossStop: lossStop, dailyProfitStop: profitStop },
+      state: { session: null, openCount, openByStrategy, workingOrders: workingRows.length, dayPnlClosed: Math.round(dayPnlClosed * 100) / 100, floatingPnl: Math.round(floatingPnl * 100) / 100, pendingPlans: 1, canceledPending: false },
+      exitRules, open: [mPlan], close, cancelAllPending: false,
+      note: 'أمر يدوي One Click جاهز للجسر فوراً',
+    };
+  }
+
   // ---- تشغيل المحرك على الشموع الحقيقية (كاش دافئ) ----
   const realNews = await loadRealNews();
   const r = runBacktestCached(null, settings, realNews);
@@ -381,7 +405,7 @@ export async function buildLiveOrdersPayload(): Promise<LiveOrdersPayload> {
   const blocked: { st: string; why: string }[] = [];
 
   // ---- الخطط اليدوية (One Click) المنتظرة — تُرفق أولاً بنفس الصمام ثم تُصفّر ----
-  const manualRows = workingRows.filter(row => row.planId.startsWith('MANUAL-'));
+  const manualRows = workingRows.filter(row => row.planId.startsWith('MANUAL-')).slice(0, 1);
   for (const row of manualRows) {
     if (row.status !== 'sent') continue;
     const mPlan: LivePlan = {
@@ -441,7 +465,8 @@ export async function buildLiveOrdersPayload(): Promise<LiveOrdersPayload> {
     seenStrat.add(p.strategy);
     slotsUsed++;
     if (!isBasket) tamsaPlanned++;
-    if (!isBasket) break; // عائلة TAMSA: أمر واحد فقط (أعلى رتبة) — إن مُلئ فلا جديد
+    // أمر واحد لكل بناء حمولة (يدوي أو استراتيجي) — الجسر يستفسر كل 4 ثوانٍ ويكمل الباقي
+    break;
   }
 
   // ---- تسجيل الخطط المصدرة فوراً (sent) — الجسر سيرد بplaced/filled/failed ----
@@ -643,7 +668,8 @@ export async function applyReconcile(rc: BridgeReconcile): Promise<void> {
           await db.liveOrder.update({ where: { id: t.id }, data: { status: 'placed', updatedAtMs: Math.round(now), checkedAtMs: Math.round(now) } });
         } else if (t.ticket && !inMt5 && t.status === 'placed') {
           // اختفى من MT5: إما مُلغي يدوياً أو نُفذ — نفحص المواقف بالتعليق/الماجيك
-          const posHit = [...posByTicket.values()].find(p => (p.comment ?? '') === (t.comment ?? '') || (p.magic && t.magic && p.magic === t.magic));
+          // المطابقة بالتعليق فقط: الماجيك مشترك بين كل صفقات M (وكل استراتيجية) — المطابقة به تخلط التذاكر
+          const posHit = [...posByTicket.values()].find(p => !!t.comment && (p.comment ?? '') === t.comment);
           if (posHit) {
             await db.liveOrder.update({ where: { id: t.id }, data: { status: 'filled', ticket: String(Math.round(posHit.ticket)), fillPrice: posHit.priceOpen ?? null, updatedAtMs: Math.round(now), checkedAtMs: Math.round(now) } });
             pushAlert('live', `تنفيذ حي: ${t.strategy} ${t.dir === 'buy' ? 'شراء' : 'بيع'}`,

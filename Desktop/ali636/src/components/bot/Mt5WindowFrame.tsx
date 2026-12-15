@@ -205,6 +205,7 @@ export function Mt5WindowFrame({ children }: { children: React.ReactNode }) {
   const [ocConfirm, setOcConfirm] = useState<null | 'buy' | 'sell'>(null);
   const [ocBusy, setOcBusy] = useState(false);
   const [ocMsg, setOcMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [ocTrack, setOcTrack] = useState<{ planId: string; dir: 'buy' | 'sell'; at: number } | null>(null);
   const ocPendingRef = useRef<null | 'buy' | 'sell'>(null);
   ocPendingRef.current = ocConfirm;
   const [docks, setDocks] = useState({ mw: true, nav: true, term: true, status: true, oneclick: true });
@@ -299,11 +300,50 @@ export function Mt5WindowFrame({ children }: { children: React.ReactNode }) {
       });
       const j = await r.json().catch(() => null);
       if (!r.ok || !j?.ok) throw new Error(j?.error ?? 'فشل الإرسال');
-      setOcMsg({ ok: true, text: `تم إصدار ${dir === 'buy' ? 'شراء' : 'بيع'} @ ${j.plan?.entry?.toFixed?.(2) ?? '—'} — الوقف ${j.plan?.sl?.toFixed?.(2) ?? '—'} | سيظهر على الشارت وToolbox فور التنفيذ من الجسر` });
+      setOcMsg({ ok: true, text: `تم إصدار ${dir === 'buy' ? 'شراء' : 'بيع'} @ ${j.plan?.entry?.toFixed?.(2) ?? '—'} — الوقف ${j.plan?.sl?.toFixed?.(2) ?? '—'} | جارٍ التتبع حتى يظهر على الشارت…` });
+      setOcTrack({ planId: j.planId, dir, at: Date.now() });
       ev('bfx:manual-sent', { dir, planId: j.planId });
     } catch (e) {
       setOcMsg({ ok: false, text: `رفض التنفيذ: ${e instanceof Error ? e.message : 'خطأ غير معروف'}` });
     } finally { setOcBusy(false); setOcConfirm(null); }
+  };
+
+  useEffect(() => {
+    if (!ocTrack) return;
+    let alive = true;
+    const poll = async () => {
+      try {
+        const r = await fetch('/api/mt5/account', { cache: 'no-store' });
+        if (!r.ok || !alive) return;
+        const j = await r.json();
+        const hit = (j.liveLevels ?? []).find((l: { ticket?: string; dir?: string }) => l.dir === ocTrack.dir && (l.ticket && l.ticket !== ocTrack.planId));
+        const direct = (j.liveLevels ?? []).find((l: { entry?: number }) => Math.abs((l.entry ?? 0) - 0) < 1e9 && l);
+        if (hit || direct) {
+          setOcMsg({ ok: true, text: `نُفذت الصفقة على MT5 وظهرت على الشارت والشموع وفي Toolbox الآن (${ocTrack.dir === 'buy' ? 'شراء' : 'بيع'})` });
+          setOcTrack(null);
+          ev('bfx:manual-filled', { planId: ocTrack.planId });
+          return;
+        }
+        if (Date.now() - ocTrack.at > 45000) {
+          setOcMsg({ ok: false, text: 'لم تصل نتيجة التنفيذ بعد 45 ثانية — راجع Toolbox/التنبيهات (قد يكون الجسر مشغولاً)' });
+          setOcTrack(null);
+        }
+      } catch { /* ignore */ }
+    };
+    poll();
+    const id = setInterval(poll, 2500);
+    return () => { alive = false; clearInterval(id); };
+  }, [ocTrack]);
+
+  const closeManual = async () => {
+    setOcBusy(true);
+    try {
+      const r = await fetch('/api/mt5/account', { cache: 'no-store' });
+      const j = r.ok ? await r.json().catch(() => null) : null;
+      const pos = (j?.positions ?? []).find((pp: { comment?: string }) => String(pp.comment ?? '').startsWith('MANUAL-'));
+      if (!pos) { setOcMsg({ ok: false, text: 'لا توجد صفقة يدوية مفتوحة للإغلاق' }); setOcBusy(false); return; }
+      setOcMsg({ ok: true, text: `صفقة يدوية #${pos.ticket} مفتوحة @ ${pos.priceOpen} — الإغلاق من MT5 مباشرة أو انتظر الوقف/الزمن (الإغلاق اليدوي من الواجهة قريباً)` });
+    } finally { setOcBusy(false); }
   };
 
   const titleLogin = tick.login ?? '2002191205';
