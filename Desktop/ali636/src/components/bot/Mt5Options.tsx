@@ -22,7 +22,7 @@ import {
   DEFAULT_PROPS, type MtChartPropsState, type MtChartType,
 } from './Mt5ChartProperties';
 
-type Tab = 'server' | 'chart' | 'trade' | 'objects' | 'experts' | 'alerts' | 'email' | 'ftp' | 'events' | 'sound';
+type Tab = 'server' | 'chart' | 'trade' | 'objects' | 'experts' | 'alerts' | 'email' | 'ftp' | 'events' | 'sound' | 'profiles';
 
 interface AcctInfo {
   connected?: boolean; broker?: string | null;
@@ -43,6 +43,7 @@ const tabs: { id: Tab; label: string }[] = [
   { id: 'ftp', label: 'FTP' },
   { id: 'events', label: 'Events' },
   { id: 'sound', label: 'Sound' },
+  { id: 'profiles', label: 'Profiles' },
 ];
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -56,7 +57,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 export function Mt5Options({ onClose, onOpenChartProps, initialTab }: { onClose: () => void; onOpenChartProps?: () => void; initialTab?: string }) {
   const { settings, patchSettings, loaded, saveError } = useBot();
-  const [tab, setTab] = useState<Tab>(() => { const v = initialTab; return v === 'chart' || v === 'trade' || v === 'objects' || v === 'experts' || v === 'alerts' || v === 'email' || v === 'ftp' || v === 'events' || v === 'sound' ? v : 'server'; });
+  const [tab, setTab] = useState<Tab>(() => { const v = initialTab; return v === 'chart' || v === 'trade' || v === 'objects' || v === 'experts' || v === 'alerts' || v === 'email' || v === 'ftp' || v === 'events' || v === 'sound' || v === 'profiles' ? v : 'server'; });
   const [acct, setAcct] = useState<AcctInfo | null>(null);
   const [live, setLive] = useState<LiveCtl | null>(null);
   const [liveBusy, setLiveBusy] = useState(false);
@@ -77,6 +78,9 @@ export function Mt5Options({ onClose, onOpenChartProps, initialTab }: { onClose:
   const [emailLocal, setEmailLocal] = useState({ enabled: false, to: '', subject: 'BFX AURUM Alert' });
   const [ftpLocal, setFtpLocal] = useState({ enabled: false, host: '', path: '/reports', login: '' });
   const [cprops, setCprops] = useState<MtChartPropsState>(DEFAULT_PROPS);
+  const [profileName, setProfileName] = useState('');
+  const [profileMsg, setProfileMsg] = useState<string | null>(null);
+  const [profileList, setProfileList] = useState<{ name: string; at: number }[]>([]);
   const [ctype, setCtype] = useState<MtChartType>('candles');
 
   const refresh = useCallback(async () => {
@@ -107,6 +111,7 @@ export function Mt5Options({ onClose, onOpenChartProps, initialTab }: { onClose:
     } catch { /* ignore */ }
     setCprops(loadMtProps());
     try { const t = localStorage.getItem('bfx-mt5-charttype'); if (t === 'bars' || t === 'line') setCtype(t); } catch { /* ignore */ }
+    refreshProfileList();
     const id = setInterval(() => { if (!document.hidden) void refresh(); }, 8000);
     return () => clearInterval(id);
   }, [refresh]);
@@ -181,6 +186,102 @@ export function Mt5Options({ onClose, onOpenChartProps, initialTab }: { onClose:
   };
 
   useEffect(() => { persistExtra(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [srvTimeout, srvNews, srvAutoProxy, deviation, alertSound, emailLocal, ftpLocal]);
+
+
+  // ملفات MT5 الشخصية (Profiles): حزمة كاملة (شارت + خيارات محلية + إعدادات بوت) تُحفظ محلياً وتُستعاد بضغطة
+  const LS_PROFILES = 'bfx-mt5-profiles-v1';
+  const loadProfiles = (): Record<string, { at: number; payload: unknown }> => {
+    try { const v = JSON.parse(localStorage.getItem(LS_PROFILES) ?? '{}'); return (v && typeof v === 'object') ? v : {}; } catch { return {}; }
+  };
+  const refreshProfileList = () => {
+    const all = loadProfiles();
+    setProfileList(Object.entries(all).map(([name, v]) => ({ name, at: (v as { at?: number }).at ?? 0 })).sort((a, b) => b.at - a.at));
+  };
+  const collectProfilePayload = () => ({
+    chartProps: loadMtProps(),
+    chartType: ctype,
+    extras: { srvTimeout, srvNews, srvAutoProxy, deviation, alertSound, emailLocal, ftpLocal, oneClick, sound },
+    botSettings: settings,
+  });
+  const applyProfilePayload = (payload: { chartProps?: MtChartPropsState; chartType?: MtChartType; extras?: Record<string, unknown>; botSettings?: unknown }) => {
+    if (payload.chartProps) {
+      saveMtProps(payload.chartProps); setCprops(payload.chartProps);
+      window.dispatchEvent(new CustomEvent('bfx:mt5-props-set', { detail: payload.chartProps }));
+    }
+    if (payload.chartType === 'candles' || payload.chartType === 'bars' || payload.chartType === 'line') {
+      setCtype(payload.chartType);
+      try { localStorage.setItem('bfx-mt5-charttype', payload.chartType); } catch { /* ignore */ }
+      window.dispatchEvent(new CustomEvent('bfx:charttype', { detail: payload.chartType }));
+    }
+    const ex = payload.extras ?? {};
+    if (typeof ex.srvTimeout === 'number') setSrvTimeout(ex.srvTimeout);
+    if (typeof ex.srvNews === 'boolean') setSrvNews(ex.srvNews);
+    if (typeof ex.srvAutoProxy === 'boolean') setSrvAutoProxy(ex.srvAutoProxy);
+    if (typeof ex.deviation === 'number') setDeviation(ex.deviation);
+    if (typeof ex.alertSound === 'string') setAlertSound(ex.alertSound);
+    if (ex.emailLocal && typeof ex.emailLocal === 'object') setEmailLocal(ex.emailLocal as typeof emailLocal);
+    if (ex.ftpLocal && typeof ex.ftpLocal === 'object') setFtpLocal(ex.ftpLocal as typeof ftpLocal);
+    if (typeof ex.oneClick === 'boolean') setOneClick(ex.oneClick);
+    if (typeof ex.sound === 'boolean') { setSound(ex.sound); setSoundOn(ex.sound); }
+    // إعدادات البوت: استعادة عبر patch عميق آمن (الخادم يحمي المجمّد دستورياً من نفسه)
+    const bs = payload.botSettings as Record<string, unknown> | undefined;
+    if (bs && typeof bs === 'object') {
+      patchSettings(s => {
+        const cur = s as unknown as Record<string, unknown>;
+        for (const k of Object.keys(bs)) {
+          if (k === 'globalRules' && bs[k] && typeof bs[k] === 'object') {
+            const curGr = (cur.globalRules ?? {}) as Record<string, unknown>;
+            cur.globalRules = { ...curGr, ...(bs[k] as Record<string, unknown>) };
+          } else if (k === 'indicators' && bs[k] && typeof bs[k] === 'object') {
+            cur.indicators = { ...((cur.indicators as object) ?? {}), ...(bs[k] as object) };
+          } else {
+            cur[k] = bs[k];
+          }
+        }
+      });
+    }
+  };
+  const saveProfile = () => {
+    const name = profileName.trim();
+    if (!name) { setProfileMsg('اكتب اسم الملف الشخصي أولاً (مثل: صياد الذهب)'); return; }
+    const all = loadProfiles();
+    all[name] = { at: Date.now(), payload: collectProfilePayload() };
+    try { localStorage.setItem(LS_PROFILES, JSON.stringify(all)); } catch { setProfileMsg('فشل الحفظ — مساحة المتصفح ممتلئة'); return; }
+    setProfileMsg(`تم حفظ الملف «${name}» — شارت + خيارات + إعدادات البوت`);
+    refreshProfileList();
+  };
+  const restoreProfile = (name: string) => {
+    const rec = loadProfiles()[name];
+    if (!rec) { setProfileMsg('الملف غير موجود'); return; }
+    applyProfilePayload(rec.payload as Parameters<typeof applyProfilePayload>[0]);
+    setProfileMsg(`تمت استعادة «${name}» وتطبيقه على البوت والواجهة الآن`);
+  };
+  const deleteProfile = (name: string) => {
+    const all = loadProfiles(); delete all[name];
+    try { localStorage.setItem(LS_PROFILES, JSON.stringify(all)); } catch { /* ignore */ }
+    setProfileMsg(`حُذف الملف «${name}»`); refreshProfileList();
+  };
+  const exportProfile = (name: string) => {
+    const rec = loadProfiles()[name]; if (!rec) return;
+    const blob = new Blob([JSON.stringify({ profile: name, savedAt: rec.at, payload: rec.payload }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const aEl = document.createElement('a');
+    aEl.href = url; aEl.download = `bfx-profile-${name.replace(/[^a-zA-Z0-9_-]+/g, '_')}.json`; aEl.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+  const importProfileFile = async (file: File) => {
+    try {
+      const j = JSON.parse(await file.text());
+      const payload = (j?.payload ?? j) as Parameters<typeof applyProfilePayload>[0];
+      const name = (typeof j?.profile === 'string' && j.profile.trim()) ? j.profile.trim() : file.name.replace(/\.json$/i, '');
+      const all = loadProfiles();
+      all[name] = { at: Date.now(), payload };
+      localStorage.setItem(LS_PROFILES, JSON.stringify(all));
+      setProfileMsg(`تم استيراد «${name}» — طبّقه من القائمة أو الآن`);
+      refreshProfileList();
+      applyProfilePayload(payload);
+    } catch { setProfileMsg('ملف JSON غير صالح'); }
+  };
 
   const inp = 'w-full bg-[#171722] border border-[#3c3c50] rounded-sm px-2 py-1.5 text-[12px] text-[#d6d6e0] outline-none focus:border-[#4d9feb] placeholder:text-[#4a4a62]';
   const btn = 'px-3 py-1.5 rounded-sm border text-[12px] leading-none';
@@ -487,6 +588,41 @@ export function Mt5Options({ onClose, onOpenChartProps, initialTab }: { onClose:
                   <input type="checkbox" checked={srvNews} onChange={e => setSrvNews(e.target.checked)} className="accent-[#4d9feb] w-3.5 h-3.5" />
                   <span className="text-[12px] text-[#d6d6e0]">Enable economic calendar — تفعيل التقويم (نفس مفتاح Server)</span>
                 </label>
+              </div>
+            )}
+
+
+            {tab === 'profiles' && (
+              <div>
+                <p className="text-[11px] leading-relaxed text-[#6e6e86] mb-2">
+                  MT5 الأصلية: Save profile / Load profile — حزمة كاملة تُحفظ محلياً وتُستعاد بضغطة:
+                  ألوان الشارت وخصائصه + نوع الرسم + خيارات Server/Trade/Alerts + <b className="text-[#d6d6e0]">كل إعدادات البوت</b>
+                  (القواعد العليا والاستراتيجيات). الخادم يحمي الأرقام المجمّدة دستورياً من نفسه عند الاستعادة.
+                </p>
+                <div className="flex gap-2 mb-1">
+                  <input type="text" value={profileName} onChange={e => setProfileName(e.target.value)} placeholder="اسم الملف — مثل: صياد الذهب" className={inp} dir="rtl" />
+                </div>
+                <div className="flex gap-2 flex-wrap mt-2">
+                  <button onClick={saveProfile} className={btnPri}>Save profile — حفظ الحالي</button>
+                  <label className={`${btnSec} cursor-pointer`}>
+                    Import — استيراد JSON
+                    <input type="file" accept="application/json,.json" className="hidden"
+                      onChange={e => { const f = e.target.files?.[0]; if (f) void importProfileFile(f); e.target.value = ''; }} />
+                  </label>
+                </div>
+                {profileMsg && <div className="mt-2 text-[11.5px] text-[#4d9feb]" dir="rtl">{profileMsg}</div>}
+                <div className="text-[11px] font-bold text-[#9a9ab0] mt-4 mb-1">الملفات المحفوظة (في متصفحك)</div>
+                {profileList.length ? profileList.map(pr => (
+                  <div key={pr.name} className="flex items-center gap-2 py-1.5 border-b border-[#232330]">
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[12px] text-[#d6d6e0] truncate">{pr.name}</span>
+                      <span className="block text-[9.5px] font-mono tabular-nums text-[#6e6e86]">{pr.at ? new Date(pr.at).toLocaleString('en-GB') : '—'}</span>
+                    </span>
+                    <button onClick={() => restoreProfile(pr.name)} className={btnPri}>Load — استعادة</button>
+                    <button onClick={() => exportProfile(pr.name)} className={btnSec}>Export</button>
+                    <button onClick={() => deleteProfile(pr.name)} className="px-2 py-1.5 rounded-sm border border-[#ff3b46]/50 bg-[#171722] text-[#ff3b46] text-[11px] hover:bg-[#8e1f28] hover:text-white">حذف</button>
+                  </div>
+                )) : <div className="text-[11.5px] text-[#6e6e86]">لا ملفات بعد — احفظ إعداداتك الحالية أولاً</div>}
               </div>
             )}
 
