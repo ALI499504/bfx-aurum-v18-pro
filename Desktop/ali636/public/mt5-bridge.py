@@ -87,7 +87,7 @@ import urllib.error
 
 DEFAULT_URL = "https://bfx-aurum-v18-pro.onrender.com"
 TOKEN = "bfx-aurum-mt5-v1"
-BRIDGE_V = 24         # رقم إصدار الجسر — يُرسل مع كل دفعة كي يعرضه الموقع بلا تخمين (v23: دفع تقارير فوري بعد التنفيذ — v24: شحن يدوي/استراتيجي واحد لكل دورة)
+BRIDGE_V = 25         # رقم إصدار الجسر — يُرسل مع كل دفعة كي يعرضه الموقع بلا تخمين (v23: دفع تقارير فوري بعد التنفيذ — v24: شحن يدوي/استراتيجي واحد لكل دورة — v25: زمن التيك من ساعة الوسيط حصراً كالشموع)
 TICK_STEPS = 4        # نبضات سعر خفيفة بين كل دفعتين شموع (interval ÷ 4 ≈ نصف ثانية)
 SELF_CHECK_EVERY_S = 150  # الفحص الذاتي الدوري للتاريخ في خيط الخلفية
 MT5_LOCK = threading.RLock()  # وصول MT5 من خيطين يجب أن يكون متسلسلاً وآمناً
@@ -1085,6 +1085,8 @@ def tick_payload():
     if t is None or not t.bid or not t.ask:
         return None
     tms = int(getattr(t, "time_msc", 0) or 0)
+    # زمن التيك من ساعة سيرفر الوسيط حصراً (نفس ساعة أزمنة الشموع r["time"])
+    # — لا ساعة جهاز الويندوز أبداً، كي لا يختلط مرجعا زمن في الخادم.
     return {
         "symbol": SYMBOL,
         "v": BRIDGE_V,
@@ -1117,7 +1119,8 @@ def quick_live_push(url: str, acc):
         "v": BRIDGE_V,
         "tfs": tfs,
         "tick": (
-            {"bid": float(tick.bid), "ask": float(tick.ask), "time": int(tick.time) * 1000}
+            # زمن التيك من ساعة الوسيط (time_msc) — نفس مرجع أزمنة الشموع حصراً
+            {"bid": float(tick.bid), "ask": float(tick.ask), "time": (int(getattr(tick, "time_msc", 0) or 0) or int(tick.time) * 1000)}
             if tick is not None and tick.bid and tick.ask else None
         ),
         "positions": build_positions(),
