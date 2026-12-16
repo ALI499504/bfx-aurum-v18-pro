@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getLiveCandles, getClockSkewMs, isMt5Fresh, mt5Feed } from '@/lib/server/mt5feed';
+import { getLiveCandles, getClockSkewMs, isMt5Fresh, mt5Feed, MT5_CHART_FRESH_MS } from '@/lib/server/mt5feed';
 import { TF_MS, TF } from '@/lib/engine/types';
 import { emaSeries, rsiSeries, hasFVG, isImpulsive, atr } from '@/lib/engine/indicators';
 
@@ -21,7 +21,11 @@ export async function GET(req: NextRequest) {
   const to = Number(req.nextUrl.searchParams.get('to') ?? 0);
 
   // الشموع الحية من مخزن البث فقط — بلا محرك، بلا انتظار بناء كاش
-  const live = getLiveCandles(tf, 10);
+  // إصلاح 2026-12-15: سماحية عرض 30 دقيقة (MT5_CHART_FRESH_MS) كي تبقى
+  // الشموع الحقيقية من اللقطة مرئية عند صمت الجسر دقائق، بدل فراغ الشارت
+  // الكامل. حقل fresh يبقى صادقاً (بث حي خلال دقيقتين) وحقل stale يُعلم
+  // الواجهة أن المعروض تاريخي من اللقطة لا لحظي.
+  const live = getLiveCandles(tf, 10, MT5_CHART_FRESH_MS);
   if (!live || !live.length) {
     return NextResponse.json(
       { error: 'no_real_data', message: 'بانتظار الشموع الحقيقية من طرفية MT5 — شغّل أمر التشغيل على جهازك', tf },
@@ -75,6 +79,8 @@ export async function GET(req: NextRequest) {
     symbol: mt5Feed().symbol,
     broker: mt5Feed().broker,
     fresh: isMt5Fresh(),
+    stale: !isMt5Fresh(),
+    feedAgeMs: mt5Feed().updatedAt ? Date.now() - mt5Feed().updatedAt : null,
     skewMs: getClockSkewMs(),
     candles: slice,
     emaFast: emaFast.map((v, i) => ({ t: slice[i].t, v: Number.isFinite(v) ? v : null })),
