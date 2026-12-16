@@ -53,22 +53,22 @@ export interface MtChartPropsState {
 }
 
 export const MT5_DEFAULT_COLORS: MtChartColors = {
-  bg: '#000000', fg: '#c8c8c8', grid: '#282828', axis: '#3a3a3a',
-  barUp: '#00ff00', barDown: '#ff0000', line: '#00ff00', vol: '#008000',
-  bid: '#c8c8c8', ask: '#ff9900', last: '#4d9feb',
-  entry: '#4e86e0', sl: '#ff2d2d', tp: '#00e70b', struct: '#7a7a7a',
-  buyArrow: '#4d9feb', sellArrow: '#ff4444',
+  bg: '#05070a', fg: '#e9edf2', grid: '#141a24', axis: '#2c3646',
+  barUp: '#22c55e', barDown: '#f43f5e', line: '#22c55e', vol: '#14532d',
+  bid: '#d7dde8', ask: '#f59e0b', last: '#38bdf8',
+  entry: '#60a5fa', sl: '#fb7185', tp: '#4ade80', struct: '#94a3b8',
+  buyArrow: '#60a5fa', sellArrow: '#fb7185',
 };
 
 export const MT5_SCHEMES: Record<MtSchemeId, { name: string; colors: MtChartColors }> = {
   green: {
     name: 'Green on Black',
     colors: {
-      bg: '#000000', fg: '#c8c8c8', grid: '#282828', axis: '#3a3a3a',
-      barUp: '#00ff00', barDown: '#ff0000', line: '#00ff00', vol: '#008000',
-      bid: '#c8c8c8', ask: '#ff9900', last: '#4d9feb',
-      entry: '#4e86e0', sl: '#ff2d2d', tp: '#00e70b', struct: '#7a7a7a',
-      buyArrow: '#4d9feb', sellArrow: '#ff4444',
+      bg: '#05070a', fg: '#e9edf2', grid: '#141a24', axis: '#2c3646',
+      barUp: '#22c55e', barDown: '#f43f5e', line: '#22c55e', vol: '#14532d',
+      bid: '#d7dde8', ask: '#f59e0b', last: '#38bdf8',
+      entry: '#60a5fa', sl: '#fb7185', tp: '#4ade80', struct: '#94a3b8',
+      buyArrow: '#60a5fa', sellArrow: '#fb7185',
     },
   },
   yellow: {
@@ -163,6 +163,11 @@ export function loadMtProps(): MtChartPropsState {
     return {
       ...DEFAULT_PROPS,
       ...j,
+      // فرض الوضوح: RSI + سحب السيولة ظاهران دائماً (طلب المالك — حتى لو حُفظ إخفاؤهما قديماً)
+      showRsiPane: true,
+      showSweeps: true,
+      showFvgGaps: true,
+      showEmaLines: true,
       colors: { ...DEFAULT_PROPS.colors, ...(j.colors ?? {}) },
     };
   } catch { return { ...DEFAULT_PROPS }; }

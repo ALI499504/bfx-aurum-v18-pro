@@ -112,23 +112,23 @@ export default function Home() {
                 className="absolute inset-0 z-30 flex items-stretch justify-center p-2 sm:p-3 bg-black/60"
                 role="dialog" aria-modal="true" aria-label={WINDOW_TITLES[openWindow] ?? openWindow}
               >
-                <div className="flex flex-col w-full max-w-[1200px] min-h-0 bg-[#1e1e28] border border-[#3c3c50] shadow-[8px_8px_32px_rgba(0,0,0,0.7)]">
-                  <div className="shrink-0 h-[28px] flex items-center gap-2 px-2 bg-[#2a2a38] border-b border-[#3c3c50] text-white" dir="ltr">
-                    <span className="text-[11.5px] font-bold truncate" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+                <div className="flex flex-col w-full max-w-[1320px] min-h-0 bg-[#1e1e28] border border-[#3c3c50] shadow-[8px_8px_32px_rgba(0,0,0,0.7)]">
+                  <div className="shrink-0 h-[34px] flex items-center gap-2 px-3 bg-[#2a2a38] border-b border-[#3c3c50] text-white" dir="ltr">
+                    <span className="text-[12.5px] font-bold truncate" style={{ fontFamily: 'Tahoma, sans-serif' }}>
                       {WINDOW_TITLES[openWindow] ?? openWindow}
                     </span>
                     <span className="mr-auto flex items-center gap-1">
                       <button
                         onClick={() => setTab('dashboard')}
                         title="إغلاق النافذة والعودة للشارت (Chart Window)"
-                        className="w-[22px] h-[18px] flex items-center justify-center rounded-[2px] bg-[#e81123] hover:bg-[#c50f1f] border border-[#ff6b6b]/60 text-white"
+                        className="w-[26px] h-[22px] flex items-center justify-center rounded-[2px] bg-[#e81123] hover:bg-[#c50f1f] border border-[#ff6b6b]/60 text-white"
                       >
                         <X size={12} strokeWidth={2.5} />
                       </button>
                     </span>
                   </div>
                   <div className="flex-1 min-h-0 overflow-y-auto bg-[#1e1e28]">
-                    <div className="max-w-[1400px] mx-auto p-3">
+                    <div className="max-w-[1480px] mx-auto p-4">
                       {openWindow === 'trades' && <TradesWindow />}
                       {openWindow === 'autotune' && <AutoTuneWindow />}
                       {openWindow === 'signals' && <LiveSignalsWindow />}

@@ -58,8 +58,8 @@ export function Mt5TerminalBox() {
     { id: 'journal', label: 'Journal / Experts' },
   ];
 
-  const head = 'px-2 py-1 text-left text-[10.5px] font-bold text-[#9a9ab0] bg-[#2a2a38] border-b border-[#3c3c50] whitespace-nowrap';
-  const cell = 'px-2 py-[3px] font-mono text-[11px] tabular-nums text-[#d6d6e0] whitespace-nowrap';
+  const head = 'px-2 py-1 text-left text-[11px] font-bold text-[#9a9ab0] bg-[#2a2a38] border-b border-[#3c3c50] whitespace-nowrap';
+  const cell = 'px-2 py-[3px] font-mono text-[11.5px] tabular-nums text-[#d6d6e0] whitespace-nowrap';
 
   const posProfit = positions.reduce((s, p) => s + (p.profit ?? 0), 0);
   const hist = useMemo(() => [...trades].slice(-30).reverse(), [trades]);
@@ -72,7 +72,7 @@ export function Mt5TerminalBox() {
             key={t.id}
             onClick={() => { setBoxTab(t.id); setOpen(true); }}
             className={cn(
-              'px-2.5 py-1 text-[11px] rounded-t-sm border border-b-0',
+              'px-3 py-1.5 text-[11.5px] rounded-t-sm border border-b-0',
               boxTab === t.id && open
                 ? 'bg-[#171722] border-[#3c3c50] text-[#4d9feb] font-bold shadow-[0_-1px_3px_rgba(0,0,0,0.4)]'
                 : 'bg-[#2a2a38] border-[#343446] text-[#9a9ab0] hover:bg-[#33334a] hover:text-[#d6d6e0]',
@@ -92,7 +92,7 @@ export function Mt5TerminalBox() {
       </div>
 
       {open && (
-        <div className="h-[168px] overflow-auto bg-[#171722] border-t border-[#3c3c50]">
+        <div className="h-[144px] overflow-auto bg-[#171722] border-t border-[#3c3c50]">
           {boxTab === 'trade' && (
             positions.length ? (
               <table className="w-full border-collapse">

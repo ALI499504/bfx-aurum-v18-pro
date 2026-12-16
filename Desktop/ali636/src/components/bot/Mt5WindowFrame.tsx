@@ -412,9 +412,9 @@ export function Mt5WindowFrame({ children }: { children: React.ReactNode }) {
       {/* ── شريط أدوات MT5 ── */}
       <div className="shrink-0 flex items-stretch gap-1 px-1.5 py-1 bg-[#232330] border-b border-[#3c3c50] overflow-x-auto">
         <div className="flex items-center gap-0.5 shrink-0">
-          <button className={toolBtn} onClick={() => { setDocks(d => ({ ...d, mw: !d.mw })); }} title="Market Watch — Ctrl+M"><Table2 size={18} className="text-[#4d9feb]" /><span className="text-[9px] leading-none">Market Watch</span></button>
+          <button className={toolBtn} onClick={() => { const v = !docks.mw; setDocks(d => ({ ...d, mw: v })); ev('bfx:dock', { mw: v }); }} title="Market Watch — Ctrl+M"><Table2 size={18} className="text-[#4d9feb]" /><span className="text-[9px] leading-none">Market Watch</span></button>
           <button className={toolBtn} onClick={() => setTab('dashboard')} title="شارت واحد XAUUSD.m — F8"><LineChart size={18} className="text-[#00c853]" /><span className="text-[9px] leading-none">Chart</span></button>
-          <button className={toolBtn} onClick={() => { setDocks(d => ({ ...d, nav: !d.nav })); }} title="Navigator — Ctrl+N"><Radar size={18} className="text-[#d9b45c]" /><span className="text-[9px] leading-none">Navigator</span></button>
+          <button className={toolBtn} onClick={() => { const v = !docks.nav; setDocks(d => ({ ...d, nav: v })); ev('bfx:dock', { nav: v }); }} title="Navigator — Ctrl+N"><Radar size={18} className="text-[#d9b45c]" /><span className="text-[9px] leading-none">Navigator</span></button>
           <button className={toolBtn} onClick={() => { if (!running) void runBacktest(); }} title="Strategy Tester — الباك تيست (Ctrl+R)" disabled={running}>
             <Gauge size={18} className="text-[#4d9feb]" /><span className="text-[9px] leading-none">{running ? 'Testing…' : 'Tester'}</span>
           </button>
@@ -439,7 +439,7 @@ export function Mt5WindowFrame({ children }: { children: React.ReactNode }) {
         )}
         <div className="w-px bg-[#3c3c50] mx-1 shrink-0" />
         <div className="flex items-center gap-0.5 shrink-0">
-          <button className={toolBtn} onClick={() => { setDocks(d => ({ ...d, term: !d.term })); }} title="Toolbox — Ctrl+T"><ReceiptText size={16} /><span className="text-[9px] leading-none">Toolbox</span></button>
+          <button className={toolBtn} onClick={() => { const v = !docks.term; setDocks(d => ({ ...d, term: v })); ev('bfx:dock', { term: v }); }} title="Toolbox — Ctrl+T"><ReceiptText size={16} /><span className="text-[9px] leading-none">Toolbox</span></button>
           <button className={toolBtn} onClick={() => setTab('account')} title="الحساب"><Wallet size={16} /><span className="text-[9px] leading-none">Account</span></button>
           <button className={toolBtn} onClick={() => setTab('backtest')} title="الباك تيست"><BarChart3 size={16} /><span className="text-[9px] leading-none">Backtest</span></button>
           <button className={toolBtn} onClick={() => window.location.reload()} title="تحديث"><RefreshCw size={16} /><span className="text-[9px] leading-none">Refresh</span></button>
