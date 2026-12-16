@@ -18,13 +18,14 @@ import { MarketRegime, detectRegime } from './regime-detector';
 function getBlockedStrategies(regime: MarketRegime): Set<string> {
   switch (regime) {
     case 'range_low_vol':
-      // Range منخفض التذبذب: AA و W و X و Y تفشل فقط — E و F و K تعمل جيداً
-      return new Set(['AA', 'W', 'X', 'Y']);
+      // Range منخفض التذبذب: AA و W و X و Y و CC تفشل — E و F و K تعمل جيداً
+      return new Set(['AA', 'W', 'X', 'Y', 'CC']);
     case 'range_high_vol':
-      return new Set(['AA', 'W', 'X', 'Y']);
+      return new Set(['AA', 'W', 'X', 'Y', 'CC']);
     case 'weak_bull':
     case 'weak_bear':
-      return new Set(['AA', 'W', 'X', 'Y']);
+      // الضعيفة: T و H تفشل في الترند الضعيف — E و L و BB تعمل جيداً
+      return new Set(['AA', 'W', 'X', 'Y', 'T', 'H']);
     default:
       return new Set();
   }
@@ -432,6 +433,12 @@ export function runBacktest(
   let equityHalted = false;
   let fuseTrips = { daily: 0, weekly: 0, equity: 0 };
 
+  // ---- حد الخسارة الشهري (تحسين 3: يمنع الأشهر الخاسرة الكارثية) ----
+  const MONTHLY_LOSS_LIMIT = 50; // $50 كحد أقصى شهري
+  let monthKeyPrev = '';
+  let monthPnl = 0;
+  let monthStopped = false;
+
   // ---------- بوابة السبريد (خطة التحويل — القاعدة 2: اختبار السبريد قبل التفعيل) ----------
   // الاستراتيجية التي هامشها الصافي المتحقق الإجمالي (متوسط صافي الربح لكل صفقة على كامل
   // السجل بعينة ≥ 15) دون تكلفة السبريد × معامل الأمان تُوضع تحت الاحتجاز الاحتمالي:
@@ -599,6 +606,7 @@ export function runBacktest(
     balance += tr.pnl;
     dayPnl += tr.pnl;
     weekPnl += tr.pnl;
+    monthPnl += tr.pnl; // تتبع الخسارة الشهرية
     trades.push(tr);
     logClose(tr, atT);
     // قاعدة الاستهلاك الذاتي: إغلاق الصفقة يستهلك مستواها لهذه الاستراتيجية (قاعدة المرة الواحدة)
@@ -715,6 +723,14 @@ export function runBacktest(
       weekNumPrev = wk;
       weekPnl = 0;
       weekStopped = false;
+    }
+
+    // ---- بداية شهر جديد: تصفير صمام الخسارة الشهرية ----
+    const mk = new Date(t).toISOString().slice(0, 7); // YYYY-MM
+    if (mk !== monthKeyPrev) {
+      monthKeyPrev = mk;
+      monthPnl = 0;
+      monthStopped = false;
     }
 
     const hSy = ((t + SYRIA_OFFSET_MS) % 86400e3) / 3600e3;
@@ -912,6 +928,8 @@ export function runBacktest(
       const wasDayFuse = dayFuseBlocked;
       dayFuseBlocked = fuseDailyPct !== null && (dayPnl + floatingAll) <= -(fuseDailyPct / 100) * baseBalance;
       if (dayFuseBlocked && !wasDayFuse) fuseTrips.daily++;
+      // حد الخسارة الشهري: يمنع الدخول الجديد إذا تجاوزت الخسارة المحققة + العائمة الحد
+      if (!monthStopped && (monthPnl + floatingAll) <= -MONTHLY_LOSS_LIMIT) monthStopped = true;
     }
 
     // ---- محاولة تنفيذ الأوامر المعلقة (أوامر حد عند سعر الاقتراب المحدد) ----
@@ -945,6 +963,7 @@ export function runBacktest(
         if (dayStopped) { bump('dayStop'); logBlock('dayStop', t, st); continue; }
         if (dayFuseBlocked) { bump('dayFuse'); logBlock('dayFuse', t, st); continue; }
         if (weekStopped) { bump('weeklyStop'); logBlock('weeklyStop', t, st); continue; }
+        if (monthStopped) { bump('monthlyStop'); logBlock('monthlyStop', t, st); continue; } // حد الخسارة الشهري
         if (equityHalted) { bump('equityFloor'); logBlock('equityFloor', t, st); continue; }
         if (gr.news_filter.enabled) {
           const n = newsBlock(t, newsWin, beforeMin, afterMin);

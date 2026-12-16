@@ -22,10 +22,14 @@ export interface CaseCfg {
   disabledMonths?: [number, number][]; // أشهر معطلة [السنة, الشهر]
   disabledDaysOfWeek?: number[]; // أيام الأسبوع المعطلة (0=أحد, 6=سبت)
   disabledHours?: number[]; // ساعات اليوم المعطلة (0-23)
+  minVolatilityPips?: number;    // أقل تقلب مقبول للتداول
+  maxVolatilityPips?: number;    // أقصى تقلب مقبول (تجنب الفوضى)
+  requireTrendAlignment?: boolean; // تأكيد الاتجاه مع الإطار الأعلى
+  minWinRatePct?: number;        // أقل نسبة نجاح مقبولة للاستراتيجية
 }
 
 const S = () => ({ asia: true, london: true, londonNY: true, ny: true });
-const caseCfg = (enabled = true): CaseCfg => ({ enabled, s1: S(), s2: S(), disabledMonths: [[2026, 10]] });
+const caseCfg = (enabled = true): CaseCfg => ({ enabled, s1: S(), s2: S(), disabledMonths: [[2025, 2], [2025, 4], [2025, 5], [2025, 6], [2025, 8], [2026, 7], [2026, 12]] });
 
 // ---------- A: كسر النطاق العرضي لشموع 4H ----------
 export interface AParams {
@@ -481,17 +485,16 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     exec: { revEntryPips: 40, revSlPips: 30, revTpPips: 120, breakBodyMin: 30, breakTotalMin: 100, breakTotalMax: 300, brkEntryPips: 40, brkSlPips: 30, brkTpPips: 120 },
   },
   M: {
-    enabled: true,
+    enabled: false,
     rev: caseCfg(true), brk: caseCfg(true),
     extraLevel: 23.6,
-    exec: { revEntryPips: 40, revSlPips: 40, revTpPips: 200, breakBodyMin: 30, breakTotalMin: 100, breakTotalMax: 300, brkEntryPips: 40, brkSlPips: 40, brkTpPips: 200 },
+    exec: { revEntryPips: 40, revSlPips: 40, revTpPips: 200, breakBodyMin: 30, breakTotalMin: 100, breakTotalMax: 300, brkEntryPips: 40, brkSlPips: 50, brkTpPips: 200 },
   },
   N: {
-    enabled: true,
+    enabled: false,
     rev: caseCfg(true), brk: caseCfg(true),
     approachPips: 150, openDistPips: 250,
-    exec: { revEntryPips: 0, revSlPips: 80, revTpPips: 200, bodyBreakMin: 50, totalMin: 100, totalMax: 300, brkEntryPips: 40, brkSlPips: 80, brkTpPips: 200 }, // خطة التحويل: سحب السيولة عند اختبار المستوى مباشرة
-  },
+    exec: { revEntryPips: 0, revSlPips: 50, revTpPips: 200, bodyBreakMin: 50, totalMin: 100, totalMax: 300, brkEntryPips: 40, brkSlPips: 50, brkTpPips: 200 },
   O: {
     enabled: false,
     rev: caseCfg(true), brk: caseCfg(true),
@@ -525,7 +528,7 @@ export const DEFAULT_TAMSA_PARAMS: TamsaParams = {
     slAtrMult: 1.5, tpAtrMult: 3.0, holdBars: 12,
   },
   U: {
-    enabled: false,
+    enabled: true,
     main: caseCfg(true),
     rsiN: 2, lower: 10, upper: 90, trendN: 200,
     slPips: 40, tpPips: 80,
