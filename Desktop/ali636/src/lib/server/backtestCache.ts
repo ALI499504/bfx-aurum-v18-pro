@@ -37,39 +37,17 @@ const MAX_MEMOS = 8;         // سقف اللقطات المحفوظة (كل ل�
 
 /** حساب بصمة سريعة للإعدادات المؤثرة على الباك تيست — تستخدم في مفتاح الكاش */
 function settingsHash(settings: Settings): string {
+  // بصمة كاملة للإعدادات — أي تغيير (مفعّل/معطّل، وقف، هدف، بوابة، أيام معطلة) يبني كاشاً جديداً.
+  // (البصمة الجزئية القديمة أهملت enabled للاستراتيجيات عديمة sl/tp الثابت وقيود الأيام/الساعات فأعادت نتائج قديمة.)
   try {
-    const s = settings as unknown as Record<string, unknown>;
-    const sp = s.strategyParams as Record<string, unknown> | undefined;
-    if (!sp) return 'no-strat';
-    // نكتفي بأهم المعاملات التي تغير نتائج الباك تيست جوهرياً
-    const parts: string[] = [];
-    for (const [st, val] of Object.entries(sp)) {
-      if (val && typeof val === 'object') {
-        const v = val as Record<string, unknown>;
-        if (v.enabled !== true) continue;
-        // استخراج sl/tp/SL/TP مما يتوفر
-        const sl = v.slPips ?? v.slAtrMult ?? v.exec?.revSlPips ?? v.exec?.brkSlPips ?? v.exec?.slPips ?? 0;
-        const tp = v.tpPips ?? v.tpAtrMult ?? v.exec?.revTpPips ?? v.exec?.brkTpPips ?? v.exec?.tpPips ?? 0;
-        if (sl || tp) parts.push(`${st}:sl${sl}tp${tp}`);
-        // تضمين الأشهر المعطلة في البصمة لتغيير الكاش عند تعديلها
-        for (const caseKey of Object.keys(v)) {
-          const caseVal = v[caseKey];
-          if (caseVal && typeof caseVal === 'object') {
-            const c = caseVal as Record<string, unknown>;
-            if (Array.isArray(c.disabledMonths) && c.disabledMonths.length > 0) {
-              const dmStr = c.disabledMonths.map((d: unknown) => JSON.stringify(d)).join(',');
-              parts.push(`${st}.${caseKey}:dm${dmStr}`);
-            }
-          }
-        }
-      }
-    }
-    return parts.join('|');
+    const raw = JSON.stringify(settings);
+    let h = 5381;
+    for (let i = 0; i < raw.length; i++) h = ((h << 5) + h + raw.charCodeAt(i)) >>> 0;
+    return 'h' + h.toString(36) + ':' + raw.length;
   } catch {
     return 'hash-err';
   }
 }
-
 interface MemoEntry {
   snap: EngineSnapshot;
   builtAt: number;
@@ -226,6 +204,12 @@ export function runBacktestCached(
 // السنوات المنتهية مرة واحدة فأول «باك تيست 2025» من السيد فوري.
 // ============================================================
 export async function prewarmBacktest(): Promise<void> {
+  // مفتاح تعطيل صريح (BFX_DISABLE_BACKTEST_PREWARM=1): فتح فوري بلا تجميد إقلاع —
+  // أول طلب باك تيست يبني الكاش عند الطلب (runBacktestCached) كما هو بالضبط.
+  if (process.env.BFX_DISABLE_BACKTEST_PREWARM === '1') {
+    console.log('[backtest-cache] التسخين مُتخطى بمفتاح BFX_DISABLE_BACKTEST_PREWARM — الكاش يُبنى عند أول طلب');
+    return;
+  }
   // حماية الذاكرة (خطة التحويل — درس إنتاجي): التسخين الثقيل في وضع التطوير كان
   // يتصادم مع مترجم Next عند إقلاع الخادم فيقتل العملية بـOOM فيتوقف رابط المعاينة.
   // الإنتاج (standalone) يبقى مشغّلاً بالتسخين الكامل لأن ذاكعته أخف.
