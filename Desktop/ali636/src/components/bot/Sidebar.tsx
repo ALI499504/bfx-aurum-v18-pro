@@ -30,9 +30,9 @@ export function Sidebar() {
   const trendCls = (t?: string) => (t === 'up' ? 'text-[#2ebd85]' : t === 'down' ? 'text-[#f6465d]' : 'text-[#8a94a6]');
   const trendTxt = (t?: string) => (t === 'up' ? 'صاعد ▲' : t === 'down' ? 'هابط ▼' : 'عرضي ◆');
   return (
-    <aside className="w-full lg:w-[246px] xl:w-[264px] shrink-0 border-l border-[#343446] bg-[#232330] flex flex-col lg:h-full max-h-[45vh] lg:max-h-none overflow-y-auto" dir="ltr">
+    <aside className="w-full lg:w-[264px] shrink-0 border-l border-[#343446] bg-[#232330] flex flex-col lg:h-full max-h-[45vh] lg:max-h-none overflow-y-auto" dir="ltr">
       <nav className="p-2.5 flex-1">
-        <div className="text-[11px] font-bold text-[#9a9ab0] px-2 pt-1 pb-1.5 border-b border-[#343446] mb-1.5 bg-[#2a2a38]" dir="rtl">BFX AURUM — أقسام البوت</div>
+        <div className="text-[10px] font-bold text-[#9a9ab0] px-2 pt-1 pb-1.5 border-b border-[#343446] mb-1.5 bg-[#2a2a38]" dir="rtl">BFX AURUM — أقسام البوت</div>
         {VISIBLE_TABS.map(t => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -50,26 +50,26 @@ export function Sidebar() {
               {active && <span className="absolute inset-y-1.5 left-0 w-[3px] bg-[#ffc73b]" />}
               <Icon className={cn('mt-0.5 shrink-0', active ? 'text-white' : 'text-[#9a9ab0]')} size={17} />
               <span className="min-w-0">
-                <span className={cn('block text-[13px] font-bold', active ? 'text-white' : 'text-[#d6d6e0]')}>{t.label}</span>
-                <span className={cn('block text-[10.5px] truncate mt-px', active ? 'text-white/70' : 'text-[#6e6e86]')}>{t.sub}</span>
+                <span className={cn('block text-[12.5px] font-bold', active ? 'text-white' : 'text-[#d6d6e0]')}>{t.label}</span>
+                <span className={cn('block text-[10px] truncate mt-px', active ? 'text-white/70' : 'text-[#6e6e86]')}>{t.sub}</span>
               </span>
             </button>
           );
         })}
       </nav>
       <div className="p-2.5 border-t border-[#343446] space-y-2 bg-[#1e1e28]">
-        <div className="text-[11px] font-bold text-[#9a9ab0] bg-[#2a2a38] border border-[#343446] px-1.5 py-1" dir="rtl">Experts — حالة المحرك</div>
+        <div className="text-[10px] font-bold text-[#9a9ab0] bg-[#2a2a38] border border-[#343446] px-1.5 py-1" dir="rtl">Experts — حالة المحرك</div>
         <div className="rounded-sm bg-[#171722] border border-[#3c3c50] p-2.5 space-y-1.5">
-          <div className="flex items-center justify-between text-[11.5px]">
+          <div className="flex items-center justify-between text-[10.5px]">
             <span className="text-[#9a9ab0]">اتجاه 1H</span>
             <span className={cn('font-bold', trendCls(trend))}>{trendTxt(trend)}</span>
           </div>
-          <div className="flex items-center justify-between text-[11.5px]">
+          <div className="flex items-center justify-between text-[10.5px]">
             <span className="text-[#9a9ab0]">اتجاه 4H</span>
             <span className={cn('font-bold', trendCls(trend4h))}>{trendTxt(trend4h)}</span>
           </div>
           {stats && (
-            <div className="flex items-center justify-between text-[11.5px]">
+            <div className="flex items-center justify-between text-[10.5px]">
               <span className="text-[#9a9ab0]">صافي الباك تيست</span>
               <span className={cn('font-mono font-bold', stats.netPnl >= 0 ? 'text-[#2ebd85]' : 'text-[#f6465d]')}>
                 {stats.netPnl >= 0 ? '+' : ''}{stats.netPnl.toFixed(2)}$
@@ -80,7 +80,7 @@ export function Sidebar() {
         <button
           onClick={() => { if (!running) void runBacktest(); }}
           disabled={running}
-          className="w-full flex items-center justify-center gap-2 rounded-sm bg-[#2b3d5c] hover:bg-[#35507a] disabled:opacity-60 text-white font-bold text-[12.5px] py-2.5 border border-[#4d9feb] transition-all"
+          className="w-full flex items-center justify-center gap-2 rounded-sm bg-[#2b3d5c] hover:bg-[#35507a] disabled:opacity-60 text-white font-bold text-[12px] py-2 border border-[#4d9feb] transition-all"
           dir="rtl"
         >
           {running ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Gauge className="w-4 h-4" />}
