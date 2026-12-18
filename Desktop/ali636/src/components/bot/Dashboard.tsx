@@ -7,8 +7,7 @@
 // نبضة /api/mt5/tick كل 700ms لخط Bid والشمعة الجارية.
 import { useEffect, useRef, useState } from 'react';
 import { useBot } from './store';
-import { ChartLW } from './ChartLW';
-import type { Mt5Candle, Mt5Level, Mt5TradeMark, Mt5Gap, Mt5Sweep } from './Mt5Chart';
+import { Mt5Chart, type Mt5Candle, type Mt5Level, type Mt5TradeMark, type Mt5Gap, type Mt5Sweep } from './Mt5Chart';
 import { Mt5Badge } from './Mt5Badge';
 import { cn } from '@/lib/utils';
 
@@ -49,13 +48,13 @@ function dirCls(d?: string) {
 /** لوحة انتظار البيانات الحقيقية — تظهر حين لا يكون جسر MT5 متصلاً */
 function WaitReal({ title }: { title: string }) {
   return (
-    <div className="w-full h-full min-h-[250px] flex flex-col items-center justify-center gap-3 text-center px-6 bg-[#0a0e17]">
-      <div className="w-12 h-12 rounded-2xl border border-[#d9b45c]/35 bg-[#d9b45c]/15 flex items-center justify-center">
+    <div className="w-full h-full min-h-[340px] flex flex-col items-center justify-center gap-3 text-center px-6 bg-[#0a0e17]">
+      <div className="w-14 h-14 rounded-2xl border border-[#d9b45c]/35 bg-[#d9b45c]/15 flex items-center justify-center">
         <svg className="w-6 h-6 text-[#d9b45c] animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5v14M15 5v14M9 8h2M9 16h2M4 9v6M20 9v6M4 12h16" /></svg>
       </div>
       <div>
-        <div className="text-[14px] font-bold text-[#d9b45c] tracking-wide">{title} — بانتظار البيانات الحقيقية</div>
-        <div className="text-[11.5px] text-[#c3cbd9] mt-1 max-w-[480px] leading-relaxed">
+        <div className="text-[16px] font-bold text-[#d9b45c] tracking-wide">{title} — بانتظار البيانات الحقيقية</div>
+        <div className="text-[12.5px] text-[#c3cbd9] mt-1 max-w-[520px] leading-relaxed">
           هذا الشارت يعرض شموع XAUUSD الحقيقية فقط من طرفية MetaTrader 5 على جهازك — لا محاكاة ولا بيانات وهمية.
           شغّل الجسر على كمبيوترك وبمجرد اتصاله ستظهر الشموع تلقائياً.
         </div>
@@ -219,18 +218,18 @@ export function Dashboard() {
     <div className="h-full flex flex-col min-h-0 bg-[#1e1e28]">
       <section className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#1e1e28] border border-[#343446]">
         {/* رأس نافذة الشارت — عنوان MT5 + شارة الاتصال + أزرار الفريمات */}
-        <div className="flex flex-wrap items-center gap-2 px-2 py-1 border-b border-[#343446] shrink-0 bg-[#232330]" dir="ltr">
-          <span className="text-[12px] font-bold text-[#4d9feb]" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+        <div className="flex flex-wrap items-center gap-2.5 px-3 py-2 border-b border-[#343446] shrink-0 bg-[#232330]" dir="ltr">
+          <span className="text-[14px] font-bold text-[#4d9feb]" style={{ fontFamily: 'Tahoma, sans-serif' }}>
             XAUUSD.m,{MT5_TF[tf] ?? tf} — [Chart Window]
           </span>
           <Mt5Badge />
-          <span className={cn('text-[10px] px-1.5 py-0.5 rounded-sm border', mt5Live ? 'text-[#00c853] border-[#00c853]/40 bg-[#00c853]/10' : 'text-[#ff3b46] border-[#ff3b46]/40 bg-[#ff3b46]/10')} style={{ fontFamily: 'Tahoma, sans-serif' }}>
+          <span className={cn('text-[11px] px-2 py-1 rounded-sm border', mt5Live ? 'text-[#00c853] border-[#00c853]/40 bg-[#00c853]/10' : 'text-[#ff3b46] border-[#ff3b46]/40 bg-[#ff3b46]/10')} style={{ fontFamily: 'Tahoma, sans-serif' }}>
             {mt5Live ? 'بث MT5 حي' : 'بانتظار الجسر'}
           </span>
           <div className="flex gap-0 mr-auto p-0.5 rounded-sm bg-[#171722] border border-[#343446]" dir="ltr">
             {TFS.map(f => (
               <button key={f} onClick={() => setTf(f)}
-                className={cn('px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition-all duration-200',
+                className={cn('px-3.5 py-2 rounded-lg text-[12.5px] font-semibold border transition-all duration-200',
                   tf === f
                     ? 'bg-[#2b3d5c] text-white border-[#4d9feb] font-bold'
                     : 'bg-[#171722] border-[#343446] text-[#9a9ab0] hover:bg-[#2a2a38] hover:text-[#d6d6e0]')}
@@ -241,9 +240,9 @@ export function Dashboard() {
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 min-w-0 bg-[#000000]">
+        <div className="flex-1 min-h-[380px] min-w-0 bg-black">
           {chartData ? (
-            <ChartLW
+            <Mt5Chart
               tfLabel={tf}
               candles={chartData.candles}
               emaFast={chartData.emaFast}
@@ -265,22 +264,22 @@ export function Dashboard() {
         </div>
 
         {/* شريط القرار السفلي — بنمط شريط حالة MT5 */}
-        <div className="shrink-0 border-t border-[#343446] bg-[#232330] px-2 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1" dir="rtl">
+        <div className="shrink-0 border-t border-[#343446] bg-[#232330] px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-1.5" dir="rtl">
           <div className="flex items-center gap-2">
-            <span className="text-[10.5px] text-[#9a9ab0] font-medium">مزيج القرار:</span>
-            <span className={cn('text-[12px] font-bold', dirCls(dir))}>{dirAr(dir)}</span>
-            <span className="text-[10.5px] font-mono text-[#4d9feb] bg-[#2b3d5c] border border-[#3c3c50] rounded-sm px-1.5 py-px">{conf}%</span>
+            <span className="text-[11.5px] text-[#9a9ab0] font-medium">مزيج القرار:</span>
+            <span className={cn('text-[14px] font-bold', dirCls(dir))}>{dirAr(dir)}</span>
+            <span className="text-[11.5px] font-mono text-[#4d9feb] bg-[#2b3d5c] border border-[#3c3c50] rounded-sm px-2 py-0.5">{conf}%</span>
           </div>
           <div className="flex items-center gap-2 flex-1 min-w-[150px] max-w-[300px]">
-            <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-red-500/30 flex">
+            <div className="flex-1 h-2 rounded-full overflow-hidden bg-red-500/30 flex">
               <div className="h-full bg-gradient-to-l from-emerald-400 to-emerald-500 transition-all duration-300 rounded-full" style={{ width: `${(pUp * 100).toFixed(1)}%` }} />
             </div>
-            <span className="text-[9.5px] font-mono text-[#9a9ab0] shrink-0">{(pUp * 100).toFixed(0)}/{(100 - pUp * 100).toFixed(0)}</span>
+            <span className="text-[10.5px] font-mono text-[#9a9ab0] shrink-0">{(pUp * 100).toFixed(0)}/{(100 - pUp * 100).toFixed(0)}</span>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
             {fc?.drivers?.map(d => (
               <span key={d.label} title={d.detail}
-                className={cn('text-[9.5px] px-2 py-1 rounded-full border transition-all duration-200 font-medium',
+                className={cn('text-[10.5px] px-2.5 py-1.5 rounded-full border transition-all duration-200 font-medium',
                   d.score > 0.08 ? 'text-[#00c853] border-[#00c853]/40 bg-[#00c853]/10'
                     : d.score < -0.08 ? 'text-[#ff3b46] border-[#ff3b46]/40 bg-[#ff3b46]/10'
                       : 'text-[#9a9ab0] border-[#343446] bg-[#171722]')}>
@@ -289,7 +288,7 @@ export function Dashboard() {
             ))}
             {!fc && <span className="text-[10px] text-[#6e6e86]">جارٍ حساب مزيج القرار...</span>}
           </div>
-          <div className="flex items-center gap-3 text-[10.5px]">
+          <div className="flex items-center gap-3 text-[11.5px]">
             <span className="text-[#9a9ab0]">اتجاه الفريم: <b className={cn('font-semibold', dirCls(trend))}>{dirAr(trend)}</b></span>
             {fc?.structure?.lastEvent && (
               <span className="text-[#9a9ab0]">
