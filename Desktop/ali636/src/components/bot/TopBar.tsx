@@ -69,9 +69,9 @@ export function TopBar() {
     <header className="shrink-0 z-20 relative border-b border-[#343446] bg-[#232330] flex items-center gap-3 sm:gap-4 px-3 py-1.5">
       {/* الهوية */}
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="w-9 h-9 rounded-sm bg-[#2b3d5c] flex items-center justify-center text-white font-black text-[13px] border border-[#4d9feb]">Au</div>
+        <div className="w-8 h-8 rounded-sm bg-[#2b3d5c] flex items-center justify-center text-white font-black text-[12px] border border-[#4d9feb]">Au</div>
         <div className="hidden sm:block min-w-0">
-          <div className="font-black text-[16px] leading-tight tracking-wide">
+          <div className="font-black text-[14.5px] leading-tight tracking-wide">
             <span className="text-[#4d9feb]">BFX AURUM</span>
             <span className="mr-2 text-[9px] font-bold text-white bg-[#2b3d5c] rounded-sm px-1.5 py-px align-middle">PRO</span>
           </div>
@@ -94,7 +94,7 @@ export function TopBar() {
               title={d.source === 'mt5' ? 'بث مباشر من طرفية MetaTrader 5 على جهازك' : 'بث لحظي — PAXG مرجعي'}
             />
           </div>
-          <div className={cn('font-mono font-bold text-[22px] leading-tight tracking-tight transition-colors',
+          <div className={cn('font-mono font-bold text-[19px] leading-tight tracking-tight transition-colors',
             flash === 'up' ? 'flash-up text-[#00c853]' : flash === 'dn' ? 'flash-dn text-[#ff3b46]' : 'text-[#d6d6e0]')}>
             {d.price ? d.price.toFixed(2) : '—.—'}
           </div>
