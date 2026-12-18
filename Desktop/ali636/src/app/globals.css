@@ -236,21 +236,22 @@
    شارت Green on Black: خلفية #000000 / شموع #00ff00 و #ff0000
    ============================================================ */
 :root {
-  --mt5-bg: #1e1e28;
-  --mt5-panel: #232330;
-  --mt5-panel2: #2a2a38;
-  --mt5-border: #3c3c50;
-  --mt5-border2: #343446;
-  --mt5-text: #d6d6e0;
-  --mt5-muted: #9a9ab0;
-  --mt5-faint: #6e6e86;
-  --mt5-accent: #4d9feb;
-  --mt5-accent-bg: #2b3d5c;
-  --mt5-buy: #00c853;
-  --mt5-sell: #ff3b46;
-  --mt5-input: #171722;
+  --mt5-bg: #131823;
+  --mt5-panel: #1c2331;
+  --mt5-panel2: #232c40;
+  --mt5-border: #424c61;
+  --mt5-border2: #364055;
+  --mt5-text: #e2e8f0;
+  --mt5-muted: #94a3b8;
+  --mt5-faint: #64748b;
+  --mt5-accent: #38bdf8;
+  --mt5-accent-bg: #1e3a8a;
+  --mt5-buy: #22c55e;
+  --mt5-sell: #f43f5e;
+  --mt5-input: #0f172a;
 }
 html, body { height: 100%; }
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 body { font-family: Tahoma, 'Segoe UI', Arial, sans-serif; background: #1e1e28; color: #d6d6e0; }
 ::selection { background: #2b3d5c; color: #fff; }
 * { scrollbar-width: thin; scrollbar-color: #4a4a62 #232330; }

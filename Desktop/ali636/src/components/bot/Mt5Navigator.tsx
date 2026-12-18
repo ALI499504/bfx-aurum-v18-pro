@@ -60,7 +60,7 @@ function NodeRow({ node, depth, tab, setTab }: { node: NavNode; depth: number; t
         <button
           onClick={() => { if (hasKids) setOpen(o => !o); if (node.tab) setTab(node.tab); }}
           className={cn(
-            'flex items-center gap-1 px-1.5 py-[3px] text-left text-[11.5px] rounded-sm mx-1',
+            'flex items-center gap-1 px-1.5 py-1 text-left text-[12px] rounded-sm mx-1',
             active ? 'bg-[#2b3d5c] text-white' : 'text-[#d6d6e0] hover:bg-[#2a2a38]',
           )}
           style={{ paddingLeft: 6 + depth * 14 }}
@@ -107,19 +107,19 @@ export function Mt5Navigator({ showNav = true, showMw = true }: { showNav?: bool
   }, []);
 
   return (
-    <aside className="w-[252px] shrink-0 hidden md:flex flex-col bg-[#232330] border-r border-[#343446] min-h-0" dir="ltr">
+    <aside className="w-[230px] xl:w-[252px] shrink-0 hidden md:flex flex-col bg-[#232330] border-r border-[#343446] min-h-0" dir="ltr">
       {showMw && (<>
       {/* Market Watch مصغر */}
       <div className="shrink-0 px-2 py-1.5 bg-[#2a2a38] text-[#d6d6e0] border-b border-[#343446] flex items-center gap-1.5">
         <TrendingUp size={13} />
-        <span className="text-[11px] font-bold">Market Watch</span>
+        <span className="text-[12px] font-bold">Market Watch</span>
         <span className="mr-auto text-[9px] opacity-80">XAUUSD.m</span>
       </div>
-      <div className="shrink-0 grid grid-cols-[1fr_auto_auto] gap-x-2 px-2 py-1 bg-[#171722] border-b border-[#343446] font-mono text-[11px] tabular-nums">
+      <div className="shrink-0 grid grid-cols-[1fr_auto_auto] gap-x-2 px-2 py-1 bg-[#171722] border-b border-[#343446] font-mono text-[12.5px] tabular-nums">
         <span className="font-bold text-[#4d9feb]" style={{ fontFamily: 'Tahoma, sans-serif' }}>XAUUSD.m</span>
         <span className="text-[#ff3b46] font-bold">{bid != null ? bid.toFixed(2) : '—.—'}</span>
         <span className="text-[#00c853] font-bold">{ask != null ? ask.toFixed(2) : '—.—'}</span>
-        <span className="text-[9px] text-[#6e6e86]" style={{ fontFamily: 'Tahoma, sans-serif' }}>Bid / Ask (5 digits: 2)</span>
+        <span className="text-[10px] text-[#6e6e86]" style={{ fontFamily: 'Tahoma, sans-serif' }}>Bid / Ask (5 digits: 2)</span>
         <span />
         <span />
       </div>
@@ -132,14 +132,14 @@ export function Mt5Navigator({ showNav = true, showMw = true }: { showNav?: bool
         <span className="text-[11px] font-bold text-[#d6d6e0]">Navigator</span>
       </div>
       <div className="flex-1 overflow-y-auto py-1.5 min-h-0">
-        <button onClick={() => setTab('dashboard')} className={cn('flex items-center gap-1.5 w-[calc(100%-8px)] mx-1 px-1.5 py-[3px] rounded-sm text-[11.5px] font-bold text-left', tab === 'dashboard' ? 'bg-[#2b3d5c] text-white' : 'text-[#4d9feb] hover:bg-[#2a2a38]')}>
+        <button onClick={() => setTab('dashboard')} className={cn('flex items-center gap-1.5 w-[calc(100%-8px)] mx-1 px-1.5 py-1 rounded-sm text-[12px] font-bold text-left', tab === 'dashboard' ? 'bg-[#2b3d5c] text-white' : 'text-[#4d9feb] hover:bg-[#2a2a38]')}>
           <LineChart size={14} /> Chart — XAUUSD.m
         </button>
         <div className="mt-1">
           {TREE.map(n => <NodeRow key={n.label} node={n} depth={0} tab={tab} setTab={setTab} />)}
         </div>
       </div>
-      <div className="shrink-0 px-2 py-1 bg-[#171722] border-t border-[#343446] text-[9.5px] text-[#6e6e86] truncate">
+      <div className="shrink-0 px-2 py-1 bg-[#171722] border-t border-[#343446] text-[10.5px] text-[#6e6e86] truncate">
         Navigator — نقرة تفتح القسم في مساحة العمل
       </div>
       </>)}
